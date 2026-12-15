@@ -21,17 +21,32 @@
     /* v3 minimal additions: room settings, live countdown, and flexible progress. */
     .settings-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0}.settings-row label{font-size:14px;font-weight:800}.settings-row input,.settings-row select{padding:10px 13px;border:1px solid #a8c8ae;border-radius:10px;background:#fff;color:#153e29;font:inherit;font-size:15px;max-width:170px;min-width:108px}.host-settings{margin:18px 0;padding:19px;border-radius:17px;background:#f8faf5;border:1px solid #dbe9d8}.game-timer{display:inline-flex;align-items:center;padding:8px 12px;border-radius:12px;font-weight:900;background:#f5f9ee;border:2px solid #c5d7af;color:#0b5937;white-space:nowrap;font-variant-numeric:tabular-nums}.game-timer.urgent{border-color:#d18d44;color:#9c390e;background:#fff0db}.progress{flex:1;min-width:90px;gap:3px}.progress span{width:auto;min-width:2px;flex:1}.round-head .scorebar{justify-content:flex-end}#sound-switch{min-height:34px}.top-right{gap:7px}@media(max-width:650px){.settings-row{align-items:flex-start}.settings-row label{max-width:50%}.settings-row input,.settings-row select{max-width:150px}.progress{width:100%}.round-head{width:100%}.game-timer{padding:7px 9px}}
     @media(max-width:650px){#sound-switch{display:inline-flex!important;min-height:31px;padding:5px 8px;font-size:11px}}
+    /* v4: compact, clear visual reactions and visible host pause state. */
+    .answer-reaction{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .reaction-emoji{font-size:42px;line-height:1}
+    .answer-reaction b{font-size:17px;margin:0 0 2px}
+    .answer-reaction span:not(.reaction-emoji){color:#526c5b;font-size:13px;display:block}
+    .game-timer.times-up{background:#fff4dd;border-color:#efc45f;color:#794d04}
+    [data-host-hint]{background:#eff8f0;border-color:#a6d4b7;color:#245c3d}
+    @media(max-width:650px){#sound-test{display:inline-flex!important;min-height:31px;padding:5px 8px;font-size:11px}}
+    /* v5: entry QR and two explicit modes. Game artwork and original layout preserved. */
+    .permanent-qr-panel{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #d9e5d8;border-radius:22px;padding:20px 28px;margin:0 0 30px;box-shadow:0 8px 26px rgba(4,48,29,.07)}
+    .permanent-qr-panel .qr-home{margin:0;flex:0 0 auto;min-height:196px;min-width:196px}
+    .qr-home-text{min-width:0;flex:1}.qr-home-text h2{font-size:25px;margin:0}.qr-home-text p{font-size:14px;line-height:1.55;color:var(--muted);margin:10px 0}.qr-home-text .footnote{margin:9px 0 0;font-size:12px}
+    .qr-type-label{font-weight:850;color:#235b3d;font-size:13px;margin:12px 0 0}.qr-toggle{justify-content:center;margin:0 0 8px}.qr-toggle .btn{min-width:105px}
+    #solo-games{scroll-margin-top:96px}
+    @media(max-width:650px){.permanent-qr-panel{flex-direction:column;align-items:stretch;text-align:center;gap:10px;padding:20px 16px}.permanent-qr-panel .qr-home{margin:0 auto}.qr-home-text .button-row{justify-content:center}.qr-home-text h2{font-size:23px}}
   </style>
 </head>
 <body>
   <header class="topbar"><div class="topbar-inner">
     <a class="brand" href="./" aria-label="Wealthbuilding home"><img src="assets/logo.png" alt="Official Streams Into Wealth logo"><span class="brand-word"><strong>STREAMS INTO WEALTH</strong><span>Wealthbuilding · Game Center</span></span></a>
-    <div class="top-right"><span id="cloud-pill" class="pill off">Solo play ready</span><button id="sound-switch" class="btn btn-ghost btn-sm" type="button" aria-pressed="true">🔊 Sound on</button><button class="btn btn-ghost btn-sm" data-act="home">⌂ Game hub</button></div>
+    <div class="top-right"><span id="cloud-pill" class="pill off">Solo play ready</span><button id="sound-switch" class="btn btn-ghost btn-sm" type="button" aria-pressed="true">🔊 Sound on</button><button id="sound-test" class="btn btn-ghost btn-sm" type="button" title="Hear the classroom Yay sound">🎵 Test sound</button><button class="btn btn-ghost btn-sm" data-act="home">⌂ Game hub</button></div>
   </div></header>
   <main id="app" class="page" aria-live="polite"></main>
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
