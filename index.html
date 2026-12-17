@@ -155,6 +155,56 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 .sim-history li:last-child{border-bottom:0}.sim-history li b{display:block;font-weight:600;color:#526b58}
 @media(max-width:380px){.guided-setup{gap:7px}.guided-setup select{padding:8px;font-size:12px}.sim-position{padding:12px}.sim-net-start b{font-size:15px}}
 
+
+/* v15: separate listening controls, clearly stated decisions and gentle feedback */
+.guided-scenario{font-size:16px;line-height:1.5;color:#395344;margin:9px 0 9px}
+.guided-prompt{font-weight:800;margin:0 0 6px}
+.sim-event{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:750;line-height:1.3;color:#29573e;background:#e9f4ea}
+.sim-event-spend{background:#fff2d8;color:#79510b}
+.sim-event-bill{background:#f9ede1;color:#7c451a}
+.sim-event-plan{background:#eaf1f7;color:#305673}
+.sim-read-finances{margin-top:10px;border-top:1px solid #dce7dc;padding-top:8px}
+.sim-read-finances .guided-read{margin:0;min-height:44px}
+.guided-metric .sim-metric-label{display:block;font-size:12px;color:#42604f;margin-bottom:4px}
+.guided-metric strong .sim-count,.guided-legend .sim-count{display:inline;font-size:inherit;color:inherit;margin:0;font-weight:inherit;line-height:inherit}
+.sim-count{font-variant-numeric:tabular-nums}
+.sim-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.sim-milestones{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.sim-milestone{background:#f9efd5;border:1px solid #dfc683;color:#6c4a12;padding:6px 9px;border-radius:7px;font-size:13px;font-weight:750;animation:sim-milestone .35s ease-out both}
+@keyframes sim-milestone{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.sim-checkpoint,.sim-best{color:#315741;background:#f3f7f3;border:1px solid #dce8dc;border-radius:9px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.45}
+@media(prefers-reduced-motion:reduce){.sim-milestone{animation:none!important}}
+
+/* v16: account identities shared by solo and hosted journeys */
+[hidden]{display:none!important}
+.sim-account-heading{font-size:15px;margin:0 0 10px;font-weight:800;color:#244733}
+.sim-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.sim-account{min-width:0;background:#fff;padding:11px;border:1px solid #d9e8dd;border-left:4px solid #57956b;border-radius:10px;overflow-wrap:anywhere}
+.sim-account-save{border-left-color:#357b92}.sim-account-credit{grid-column:1/-1;border-left-color:#b57a33;background:#fffaf2;border-color:#e9d6b8;border-left-color:#b57a33}
+.sim-account-needs{border-left-color:#518a63}.sim-account-grid:has(.sim-account-needs) .sim-account-cash{border-left-color:#a3b5a4}.sim-account-wants{border-left-color:#bf913e}
+.sim-account-title{display:flex;gap:5px;align-items:flex-start;font-weight:800;font-size:13px;line-height:1.3;color:#284837}
+.sim-account-title span:first-child{flex:none;font-size:17px;line-height:1}
+.sim-account-value{display:block;font-size:clamp(22px,5.4vw,29px);font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.15;margin:6px 0 3px;color:#173d2a}
+.sim-account-credit .sim-account-value{color:#81501e}
+.sim-account-caption{font-size:11px;line-height:1.3;color:#526b58;display:block}
+.sim-credit-details{display:flex;flex-wrap:wrap;gap:10px 20px;border-top:1px solid #e6d9c7;margin-top:9px;padding-top:8px;font-size:12px;color:#6d4b23}
+.sim-credit-details span{display:flex;flex-direction:column;gap:3px}.sim-credit-details b{font-size:16px;color:#513b20}
+.sim-owed{display:flex;justify-content:space-between;gap:10px;padding:10px 9px;border:1px solid #edcfad;background:#fff5e9;border-radius:8px;margin-top:9px;color:#75471b;font-size:13px;font-weight:700}
+.sim-host-question{margin:16px 0;padding:16px;border-radius:12px;background:#f5f9f5;border:1px solid #d3e5d5}
+.sim-host-question h3{font-size:clamp(22px,4vw,31px);line-height:1.25;margin:0 0 8px}
+.sim-live-ranking{display:grid;gap:8px}
+.sim-rank-row{display:flex;align-items:center;gap:10px;border:1px solid #d9e7da;border-radius:10px;background:#fff;padding:12px}
+.sim-rank-row:first-child{background:#f6f4e7;border-color:#e5d8a7}
+.sim-rank-me{outline:2px solid #548b67;outline-offset:-2px}
+.sim-rank-pos{min-width:28px;font-weight:800;font-size:19px;text-align:center;color:#53664d}
+.sim-rank-name{flex:1;min-width:0;overflow-wrap:anywhere}.sim-rank-money{text-align:right;flex:none}
+.sim-rank-name b,.sim-rank-money b{display:block;font-size:15px;line-height:1.2}
+.sim-rank-name small,.sim-rank-money small{display:block;font-size:11px;color:#586b58;margin-top:4px}
+.sim-live-join,.sim-live-rank-details{margin:14px 0 0;border:1px solid #dce8dc;padding:12px;border-radius:10px;background:#f7faf7}
+.sim-live-join summary,.sim-live-rank-details summary{cursor:pointer;font-size:14px;font-weight:750}
+.sim-live-join .sim-live-code,.sim-live-rank-details .sim-live-ranking{margin-top:10px}
+.sim-live-code .room-code{font-size:clamp(34px,7vw,48px)}
+@media(max-width:380px){.sim-account{padding:9px}.sim-account-title{font-size:12px}.sim-account-caption{font-size:10px}.sim-account-value{font-size:22px}.sim-rank-row{padding:9px;gap:6px}}
 </style>
 </head>
 <body>
@@ -166,6 +216,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script type="module" src="app.js?v=14"></script>
+  <script type="module" src="app.js?v=16"></script>
 </body>
 </html>

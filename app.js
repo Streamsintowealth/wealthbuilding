@@ -3,7 +3,7 @@ const GAME_ROUNDS = 5; // fallback for rooms created by an older game version
 const DEFAULT_QUESTION_COUNT = 10;
 const DEFAULT_TIMER_SECONDS = 15;
 const MAX_QUESTION_COUNT = 30;
-function roundCount(room){return Math.min(MAX_QUESTION_COUNT,Math.max(1,Number(room?.questionIds?.length||room?.questionCount||GAME_ROUNDS)))}
+function roundCount(room){return Math.min(room?.playMode==='guided'?40:MAX_QUESTION_COUNT,Math.max(1,Number(room?.questionIds?.length||room?.questionCount||GAME_ROUNDS)))}
 function pickedQuestions(game,count){return shuffle(games[game].questions.map((_,i)=>i)).slice(0,Math.max(1,Math.min(MAX_QUESTION_COUNT,count)))}
 
 const games = {
@@ -66,7 +66,14 @@ const games = {
 };
 const LEVELS = {beginner:"Beginner",intermediate:"Intermediate",advanced:"Advanced"};
 const levelQuestions = {"credit":{"beginner":[{"q":"Your card limit is $1,000 and you owe $100. What percent of your limit did you use?","choices":["$10","10%","50%","100%"],"correct":1,"why":"$100 ÷ $1,000 = 10%.","tip":"Utilization is how much of your available credit you use."},{"q":"Your credit limit is $1,000. You want your balance at $300. If you owe $400, how much should you pay?","choices":["$50","$100","$300","$400"],"correct":1,"why":"$400 − $100 = $300, which is 30% of $1,000.","tip":"30% is a learning reference, not a guaranteed credit-score threshold."},{"q":"Two cards have a combined $2,000 limit and a combined $200 balance. Your utilization is…","choices":["5%","10%","20%","40%"],"correct":1,"why":"$200 ÷ $2,000 = 10%.","tip":"Add all card balances, then divide by all limits."},{"q":"Which habit helps you manage a credit card?","choices":["Pay on time","Miss due dates","Spend to the limit","Ignore statements"],"correct":0,"why":"Paying on time is a key credit habit.","tip":"Pay the statement in full when you can to help avoid purchase interest."},{"q":"You owe $400 on a $1,000 limit. Which balance is below 30% utilization?","choices":["$400","$300","$200","$500"],"correct":2,"why":"$200 ÷ $1,000 = 20%, below 30%.","tip":"$300 is exactly 30%, not below it."},{"q":"You owe $500 and pay $100. What is your new balance?","choices":["$600","$400","$100","$500"],"correct":1,"why":"$500 − $100 = $400.","tip":"Then divide the new balance by your credit limit to find utilization."},{"q":"What is a credit limit?","choices":["Money in savings","A card borrowing limit","A monthly salary","A reward payment"],"correct":1,"why":"A credit limit is the maximum amount you may borrow using that card.","tip":"Borrowed money must be repaid."},{"q":"You owe $250 on a card with a $1,000 limit. What is your utilization?","choices":["10%","20%","25%","50%"],"correct":2,"why":"$250 ÷ $1,000 = 25%.","tip":"A lower balance means lower utilization on the same limit."}],"advanced":[{"q":"Card A: $870 balance/$2,000 limit. Card B: $330/$4,000. What is the combined utilization?","choices":["12%","20%","30%","43.5%"],"correct":1,"why":"Combined $1,200 ÷ $6,000 = 20%.","tip":"Never average card percentages without weighting their credit limits."},{"q":"A $5,000 credit line has a $1,925 statement balance. What payment puts the balance under 30%?","choices":["$425","$426","$400","$500"],"correct":1,"why":"30% of $5,000 is $1,500. Pay more than $425 to get below it; $426 works.","tip":"A payment being made does not guarantee the new balance is reported immediately."},{"q":"Card A: $500/$1,000. Card B: $200/$3,000. What is overall utilization?","choices":["14%","17.5%","28.3%","35%"],"correct":1,"why":"Total balance $700 ÷ total limit $4,000 = 17.5%.","tip":"An individual card can still have high utilization even with a lower overall rate."},{"q":"You plan to avoid purchase interest while maintaining responsible credit use. Best approach?","choices":["Carry a balance for your score","Pay your statement balance in full by its due date","Use all available credit","Make payments only after collection notices"],"correct":1,"why":"Paying the statement in full by the due date generally avoids interest on purchases when the grace period applies.","tip":"Interest rules differ by card and transaction type."},{"q":"A $7,500 credit limit shows a $2,400 balance. Which payment brings utilization below 30%?","choices":["$100","$150","$151","$75"],"correct":2,"why":"30% × $7,500 = $2,250. You must pay more than $150; $151 reaches $2,249.","tip":"Reporting dates matter; no specific credit-score outcome is guaranteed."},{"q":"On a $4,000 limit, your $1,080 balance falls by $280. What is the new utilization?","choices":["20%","22%","25%","27%"],"correct":0,"why":"($1,080 − $280) ÷ $4,000 = 20%.","tip":"Always use the updated balance."},{"q":"Which statement correctly distinguishes limit from available credit?","choices":["Both equal your cash savings","Available credit equals limit minus current balance, approximately","A limit is the next bill","Available credit is guaranteed extra income"],"correct":1,"why":"Available credit is usually limit minus posted outstanding balance, before holds and other adjustments.","tip":"Do not treat unused credit as money earned."},{"q":"Card A: $600/$2,000 and Card B: $900/$4,000. What is combined utilization?","choices":["22.5%","25%","26.25%","30%"],"correct":1,"why":"$1,500 ÷ $6,000 = 25%.","tip":"Compare balances relative to total limits, not the size of one balance."}]},"pause":{"beginner":[{"q":"You want $40 sneakers because you are upset, but you do not need them. What should you do first?","choices":["Buy now","Wait and decide after 48 hours","Borrow $40","Ignore your budget"],"correct":1,"why":"PURE — an emotion can influence a purchase. Pausing helps you choose on purpose.","tip":"The money jar shows a possible choice not to spend, not real earnings.","save":[0,40,0,0]},{"q":"A reminder tells you to buy more soap, but you already have enough. What should you do?","choices":["Buy two bottles","Check your supply first","Get the deluxe set","Buy with credit"],"correct":1,"why":"REMINDER — check what you own before buying a refill.","tip":"Buy real necessities when needed.","save":[0,12,0,0]},{"q":"A friend says you need a $25 phone case. You had not planned to buy one. Best move?","choices":["Buy because your friend said so","Pause and check your goals","Buy two cases","Use money for rent"],"correct":1,"why":"SUGGESTION — a friend’s idea does not have to become your purchase.","tip":"Think about whether it is useful for you.","save":[0,25,0,0]},{"q":"A $60 bag is “today only” but was not on your shopping list. What is a smart response?","choices":["Buy for the deal","Wait and check your budget","Use debt to buy it","Buy a second bag"],"correct":1,"why":"PLANNED / DISCOUNT — the offer can create pressure to buy.","tip":"A discount on an unneeded item is still spending.","save":[0,60,0,0]},{"q":"Should you wait 48 hours to buy needed asthma medicine?","choices":["Always","No, urgent necessities come first","Only on weekdays","Wait for a coupon"],"correct":1,"why":"The pause rule is for optional purchases, not urgent health or safety needs.","tip":"Use judgment about what cannot safely wait."},{"q":"You want an extra $15 dessert delivery. You already have a treat at home. What is a mindful option?","choices":["Order without checking","Enjoy what you have and keep the $15","Order twice","Skip your utility payment"],"correct":1,"why":"A thoughtful swap protects money for a goal.","tip":"Choosing to spend sometimes is okay after planning.","save":[0,15,0,0]},{"q":"What comes first in the 48-hour rule?","choices":["Notice the urge","Purchase immediately","Borrow money","Hide the receipt"],"correct":0,"why":"First notice what is triggering the desire to spend.","tip":"Notice → Pause → Wait → Review → Decide."},{"q":"An online ad convinces you to want a $35 accessory. Which trigger is this?","choices":["REMINDER","SUGGESTION","Emergency","Required bill"],"correct":1,"why":"Ads are suggestions that may create a want.","tip":"Choose based on your plan instead of the ad.","save":[0,35,0,0]}],"advanced":[{"q":"After a stressful shift, a $120 “reward” purchase feels urgent. You have a savings goal. Best response?","choices":["Pay immediately","Write down the feeling, wait 48 hours and review the goal","Use buy-now-pay-later","Buy a cheaper unplanned item tonight"],"correct":1,"why":"PURE — identify emotional spending, use a deliberate cooling-off period, then decide.","tip":"The aim is intentional choice, not never buying anything.","save":[0,120,0,0]},{"q":"You receive a personalized “time to restock” message for $38 of supplies, but stock at home lasts three weeks. Best action?","choices":["Auto-order now","Check inventory and schedule a purchase when actually needed","Buy a three-month bundle","Charge it to maximize points"],"correct":1,"why":"REMINDER — a prompt is not evidence of an immediate need.","tip":"Distinguish a genuine need from a marketing nudge.","save":[0,38,0,0]},{"q":"Influencer reviews create pressure to buy $85 headphones although yours work. Best first strategy?","choices":["Follow the trend today","Compare current function to your budget and delay the choice","Use a payment plan","Make a rushed return plan"],"correct":1,"why":"SUGGESTION — social proof and advertising can shift perceived needs.","tip":"Research can help, but budget priorities come first.","save":[0,85,0,0]},{"q":"A $200 item is 60% off, but not on your planned list. Which statement is most accurate?","choices":["You saved $120 automatically","Not buying it avoids $80 of unplanned spending","You must buy before expiration","A low price makes debt safe"],"correct":1,"why":"PLANNED / DISCOUNT — the sale price is $80. Skipping avoids spending $80; it does not create $120 in savings.","tip":"The game jar tracks hypothetical money not spent.","save":[0,80,0,0]},{"q":"A car needs a safety-critical $300 repair now. Is a 48-hour pause appropriate?","choices":["Yes, all spending waits","No, address urgent safety needs promptly","Only if you have a coupon","Delay and risk driving"],"correct":1,"why":"Urgent necessities require action rather than an automatic pause.","tip":"Protect essentials before discretionary choices."},{"q":"You are tempted by a $45 subscription while holding a $250 savings target. Which choice best respects both present and future needs?","choices":["Sign up immediately","Try the free option and reassess after 48 hours","Open a new credit card","Ignore monthly recurring costs"],"correct":1,"why":"Assess recurring cost and alternatives before committing.","tip":"A subscription’s total annual cost can be much larger than one monthly charge.","save":[0,45,0,0]},{"q":"Which decision sequence creates the most useful pause-rule habit?","choices":["Scroll, buy, justify","Identify trigger, wait, check alternatives and goals, then decide","Avoid all spending, including essentials","Buy first and research later"],"correct":1,"why":"Pause-rule success means responding thoughtfully to triggers.","tip":"Buy, swap, or skip may each be reasonable depending on your needs."},{"q":"A work group pressures you to buy a $75 accessory. Which trigger and action match best?","choices":["REMINDER; buy it","SUGGESTION; pause and compare with goals","PURE; buy it to belong","Emergency; spend immediately"],"correct":1,"why":"SUGGESTION — social pressure can create a want without changing your needs.","tip":"Your values matter more than keeping up.","save":[0,75,0,0]}]},"emergency":{"beginner":[{"q":"Your must-pay bills cost $1,000 monthly. What is a 3-month emergency target?","choices":["$1,000","$2,000","$3,000","$6,000"],"correct":2,"why":"$1,000 × 3 months = $3,000.","tip":"Start with a realistic goal."},{"q":"You save $100 this month and put half toward emergencies. How much goes to your fund?","choices":["$25","$50","$75","$100"],"correct":1,"why":"Half of $100 = $50.","tip":"Your emergency portion comes from the savings bucket.","save":[0,50,0,0]},{"q":"Where should you generally keep money needed for an emergency?","choices":["In one risky stock","In an insured savings account you can access","In a locked long-term investment","In a shopping account"],"correct":1,"why":"Keep emergency money safe and accessible.","tip":"Check insurance, fees and withdrawal access."},{"q":"What does an HYSA help your cash do?","choices":["Guarantee stock-market gains","Earn bank interest while remaining savings","Avoid every tax","Never change its interest rate"],"correct":1,"why":"A high-yield savings account earns interest; the APY can change.","tip":"Verify FDIC or NCUA insurance and account terms."},{"q":"Your savings goal is $1,000 and you have $250. What percent have you saved?","choices":["10%","20%","25%","50%"],"correct":2,"why":"$250 ÷ $1,000 = 25%.","tip":"Celebrate progress without confusing it with investment growth."},{"q":"You need $600 more and can save $100 each month. How long will it take, ignoring interest?","choices":["3 months","4 months","6 months","12 months"],"correct":2,"why":"$600 ÷ $100 = 6 months.","tip":"Small automated amounts can add up."},{"q":"What does APY stand for?","choices":["Annual Percentage Yield","Automatic Payment Year","Account Profit Yard","Annual Price Year"],"correct":0,"why":"APY measures annual interest including compounding, assuming the stated rate and terms.","tip":"HYSA rates often vary."},{"q":"Which event is usually an emergency?","choices":["Unplanned urgent car repair","Concert tickets","New fashion item","A holiday sale"],"correct":0,"why":"A necessary surprise repair may require emergency savings.","tip":"Avoid using emergency cash for optional wants."}],"advanced":[{"q":"Essentials: rent $1,650, food $470, utilities $280, transportation $200. What is a 6-month reserve?","choices":["$13,200","$15,600","$16,800","$18,400"],"correct":1,"why":"Monthly essentials total $2,600; six months = $15,600.","tip":"Targets vary by household risk and responsibilities."},{"q":"Take-home pay is $5,000; savings bucket is 20%, and emergency allocation is 65% of savings. Monthly fund transfer?","choices":["$325","$650","$1,000","$1,500"],"correct":1,"why":"Savings = $1,000. Emergency contribution = 65% × $1,000 = $650.","tip":"Do not calculate the emergency percent from income twice.","save":[0,650,0,0]},{"q":"You need access to emergency cash within days. Which priority order is most suitable?","choices":["Highest return at any risk","Insurance, access, fees, then competitive APY","Longest lockup","A concentrated equity fund"],"correct":1,"why":"Emergency reserves prioritize safety and liquidity over maximum returns.","tip":"Insured savings may be a reasonable fit; check institution and terms."},{"q":"Bank A: 4.1% APY with $10 monthly fee. Bank B: 3.8% APY with no fee. What matters most?","choices":["APY alone","Net earnings after fees, coverage and access","Logo appeal","Promotional slogans"],"correct":1,"why":"Fees can outweigh a higher headline APY, especially for smaller balances.","tip":"APYs are hypothetical and can change."},{"q":"You have $2,400 against a $9,600 target. What percent is funded and what remains?","choices":["20% and $7,200","25% and $7,200","30% and $6,400","40% and $5,760"],"correct":1,"why":"$2,400 ÷ $9,600 = 25%; remaining $7,200.","tip":"Progress is measured against your actual essential-expense target."},{"q":"You are $3,000 short of your goal and automate $250 per month. Ignoring interest, time to goal?","choices":["8 months","10 months","12 months","15 months"],"correct":2,"why":"$3,000 ÷ $250 = 12 months.","tip":"A realistic automated amount supports consistency."},{"q":"Which APY statement is accurate?","choices":["APY guarantees the rate forever","APY reflects annualized interest with compounding at the stated rate","APY is the same as investment return","APY only applies to stocks"],"correct":1,"why":"APY reflects annualized interest and compounding, assuming the advertised terms.","tip":"A variable-rate HYSA may change its APY."},{"q":"An insured HYSA contains your emergency reserve. What is a sensible next step after a necessary $850 repair?","choices":["Ignore the withdrawal","Plan to replenish the reserve","Invest the remaining cash in a single stock","Borrow for shopping"],"correct":1,"why":"Replenishing protects your safety net for the next surprise.","tip":"Use emergency savings for genuine essential costs."}]},"budget":{"beginner":[{"q":"You bring home $1,000 monthly. What is 50% for Needs?","choices":["$200","$300","$500","$700"],"correct":2,"why":"50% × $1,000 = $500.","tip":"The 50/30/20 guideline is a starting point."},{"q":"On $1,000 take-home pay, what is 20% for Savings & Extra Debt?","choices":["$100","$200","$300","$500"],"correct":1,"why":"20% × $1,000 = $200.","tip":"Use this bucket for savings and debt above required minimums."},{"q":"Which item is typically a Need?","choices":["Rent","Concert ticket","Luxury bag","Game upgrade"],"correct":0,"why":"Housing is a common basic need.","tip":"Some household costs depend on your situation."},{"q":"Which item is usually a Want?","choices":["Medication","Groceries","Movie ticket","Required loan minimum"],"correct":2,"why":"Entertainment is typically a Want.","tip":"Budgets help you choose, not judge."},{"q":"You earn $2,000 monthly. What is 30% for Wants?","choices":["$200","$400","$600","$1,000"],"correct":2,"why":"30% of $2,000 = $600.","tip":"Adjust the guideline when life requires it."},{"q":"Your Needs are 60% this month. Which split adds up to 100%?","choices":["60/30/20","60/20/20","60/30/30","60/25/25"],"correct":1,"why":"60 + 20 + 20 = 100%.","tip":"Any updated buckets should total 100%."},{"q":"You have an unexpected extra $50. Which choice can help a savings goal?","choices":["Save it or pay extra debt","Spend it automatically","Hide it from the budget","Borrow $50 more"],"correct":0,"why":"Extra savings or debt repayment can support future goals.","tip":"Keep immediate essentials covered first.","save":[50,0,0,0]},{"q":"Bus fares go up, affecting a necessary commute. What should you review first?","choices":["Ignore the cost","Lower-priority Wants","Skip required bills","Your credit limit"],"correct":1,"why":"Adjust flexible spending to protect necessities.","tip":"A budget can change with real expenses."}],"advanced":[{"q":"Monthly take-home is $5,400. What is the 50% Needs target?","choices":["$1,620","$2,160","$2,700","$3,240"],"correct":2,"why":"50% × $5,400 = $2,700.","tip":"Household circumstances may call for different percentages."},{"q":"Take-home pay is $4,750. What is the 20% savings-and-extra-debt guideline?","choices":["$475","$950","$1,140","$1,425"],"correct":1,"why":"20% of $4,750 = $950.","tip":"Do not count minimum required debt payments twice."},{"q":"Your family must pay rent, utilities and minimum loan payments. Which budget bucket typically holds these?","choices":["Needs","Wants","Savings growth","Unplanned fun"],"correct":0,"why":"Housing, utilities, and minimum required debt payments are usually Needs.","tip":"Optional additional principal payments fit Savings & Extra Debt."},{"q":"Which option is usually a Want rather than a Need?","choices":["Basic groceries","Mandatory insurance","Optional streaming bundle","Prescribed medication"],"correct":2,"why":"An optional entertainment subscription generally belongs to Wants.","tip":"Review costs without judging personal circumstances."},{"q":"Your take-home pay is $4,200. Under 50/30/20, the Wants target is…","choices":["$840","$1,050","$1,260","$2,100"],"correct":2,"why":"30% × $4,200 = $1,260.","tip":"Dollar targets change with income; percentages are flexible."},{"q":"Your actual Needs require 58%. Which two other percentages produce exactly 100%?","choices":["Wants 30%, Savings 20%","Wants 22%, Savings 20%","Wants 25%, Savings 25%","Wants 28%, Savings 20%"],"correct":1,"why":"58 + 22 + 20 = 100%.","tip":"If one bucket rises, at least one other must fall."},{"q":"After a $120 monthly expense reduction, what action most directly advances a long-term goal?","choices":["Ignore $120","Automate $120 to savings or extra debt payments","Add a recurring $120 want","Rely on unplanned borrowing"],"correct":1,"why":"Redirecting $120 every month creates a repeatable plan.","tip":"$120 monthly is $1,440 over twelve months, before any interest.","save":[0,120,0,0]},{"q":"A monthly transit increase adds $95 to Needs. What is a sensible first budgeting response?","choices":["Ignore the increase","Rebalance discretionary buckets and recalculate all percentages","Skip minimum loan payments","Use credit without a repayment plan"],"correct":1,"why":"Review actual costs and adjust the Wants or Savings/Debt allocations responsibly.","tip":"Your revised percentages still must total 100%."}]}};
-function getQuestion(game,id,level){return levelQuestions[game]?.[level]?.[id]||games[game].questions[id]}
+function getQuestion(game,id,level){
+ const q=levelQuestions[game]?.[level]?.[id]||games[game].questions[id];if(!q||q.q.includes('?'))return q;
+ let prompt=q.q;
+ if(game==='credit')prompt=prompt.replace(/Your utilization is…$/,'What is your combined utilization?').replace(/Calculate overall utilization\.$/,'What is your overall utilization?');
+ else if(game==='budget')prompt=prompt.replace(/Under 50\/30\/20, the Wants target is…$/,'Under 50/30/20, how much is your Wants target?');
+ if(!prompt.includes('?'))prompt+=' What is the best next step?';
+ return {...q,q:prompt};
+}
 /* Additional matched questions: indices 8-29 in every game and difficulty. */
 function extendBank(){
  const out=Object.fromEntries(Object.keys(games).map(g=>[g,{beginner:[],intermediate:[],advanced:[]}]));
@@ -323,7 +330,7 @@ let soundEnabled=true;
 let soundContext=null;
 let soundPlayers={};
 const activeTones=new Set();
-let feedbackEpoch=0, speechEpoch=0, reading=false;
+let feedbackEpoch=0, speechEpoch=0, reading=false, readingSection=null;
 try{soundEnabled=localStorage.getItem('wealthbuilding-sound')!=='off'}catch{}
 function unlockAudio(){
  if(!soundEnabled)return;
@@ -335,10 +342,14 @@ function stopFeedbackAudio(){
  for(const osc of activeTones){try{osc.stop()}catch{}}activeTones.clear();
 }
 function refreshReadButtons(){
- document.querySelectorAll?.('[data-act="read-aloud"]').forEach(b=>{b.textContent=reading?'⏹ Stop reading':'🔊 Read aloud';b.setAttribute('aria-pressed',String(reading))});
+ document.querySelectorAll?.('[data-act="read-aloud"]').forEach(b=>{
+  const active=reading&&readingSection===b.dataset.readSection;
+  b.textContent=active?'⏹ Stop reading':readLabel(b.dataset.readSection);
+  b.setAttribute('aria-pressed',String(active));
+ });
 }
 function stopReadAloud(){
- speechEpoch++;reading=false;
+ speechEpoch++;reading=false;readingSection=null;
  try{window.speechSynthesis?.cancel()}catch{}refreshReadButtons();
 }
 function stopAllAudio(){stopFeedbackAudio();stopReadAloud()}
@@ -360,34 +371,50 @@ function playClassroomSound(kind){
 }
 function playAnswerSound(correct){playClassroomSound(correct?'right':'wrong')}
 function timeWarning(){if(!reading&&!Object.values(soundPlayers).some(a=>a.paused===false))tone(700,0,.11,.04)}
-function readButton(){return `<button type="button" class="btn btn-ghost guided-read" data-act="read-aloud" aria-pressed="${reading}">${reading?'⏹ Stop reading':'🔊 Read aloud'}</button>`}
-function readAloudText(){
- if(state.mode==='guided')return guidedNarration();
+function readLabel(section){
+ if(section==='finances')return state.mode==='guided'||state.mode==='player'&&isGuidedRoom(state.room)?'🔊 Read my finances':'🔊 Read my progress';
+ if(state.mode==='guided'&&state.guided?.finished)return '🔊 Read reflection';
+ if(state.mode==='player'&&isGuidedRoom(state.room)&&state.room?.status==='complete')return '🔊 Read results';
+ if(state.mode==='player'&&isGuidedRoom(state.room)&&liveGuidedView(state.room,state.room.players?.[fb.uid])?.result)return '🔊 Read explanation';
+ if(state.mode==='guided'&&state.guided?.result||state.mode==='solo'&&state.solo?.revealed||state.mode==='player'&&state.room?.status==='reveal')return '🔊 Read explanation';
+ return '🔊 Read question';
+}
+function readButton(section='question'){
+ const active=reading&&readingSection===section;
+ return `<button type="button" class="btn btn-ghost guided-read" data-act="read-aloud" data-read-section="${section}" aria-pressed="${active}">${active?'⏹ Stop reading':readLabel(section)}</button>`;
+}
+function readAloudText(section='question'){
+ if(state.mode==='guided')return section==='finances'?guidedFinanceNarration():guidedQuestionNarration();
+ if(state.mode==='player'&&isGuidedRoom(state.room))return liveGuidedNarration(section);
  if(state.mode==='solo'&&state.solo){
-  const s=state.solo,q=getQuestion(state.game,s.ids[s.index],s.level);if(!q)return '';
+  const s=state.solo,q=getQuestion(state.game,s.ids[s.index],s.level);
+  if(section==='finances')return 'Round '+(s.index+1)+' of '+s.ids.length+'. '+LEVELS[s.level]+' level. '+s.score+' practice points. '+money(s.vault)+' potential dollars protected.';
+  if(!q)return '';
   return s.revealed?q.why+'. '+(q.tip||''):q.q+' Choices: '+q.choices.join('. ');
  }
  if(state.mode==='player'&&state.room){
-  const r=state.room,p=r.players?.[fb.uid],q=getQuestion(r.game,r.questionIds?.[r.questionIndex],p?.level||'beginner');if(!q)return '';
+  const r=state.room,p=r.players?.[fb.uid],q=getQuestion(r.game,r.questionIds?.[r.questionIndex],p?.level||'beginner');
+  if(section==='finances')return 'Round '+(r.questionIndex+1)+' of '+roundCount(r)+'. '+(LEVELS[p?.level]||'Beginner')+' level. '+(p?.score||0)+' practice points. '+money(p?.vault)+' potential dollars protected.';
+  if(!q)return '';
   const mine=r.answers?.[r.roundKey]?.[fb.uid];
   if(r.status==='reveal')return q.why+'. '+(q.tip||'');
-  if(mine)return mine.choice===q.correct?'Correct! Great work. Wait for your host.':'Good effort. Your host will explain the answer.';
+  if(mine)return q.q+' Your choice: '+(q.choices[mine.choice]||'')+'. '+(mine.choice===q.correct?'Correct! Great work. Wait for your host.':'Good effort. Your host will explain the answer.');
   return q.q+' Choices: '+q.choices.join('. ');
  }
  return '';
 }
-function readAloud(){
- if(reading){stopReadAloud();return}
- const text=readAloudText(),Speech=window.SpeechSynthesisUtterance||globalThis.SpeechSynthesisUtterance;
+function readAloud(section='question'){
+ if(reading&&readingSection===section){stopReadAloud();return}
+ const text=readAloudText(section),Speech=window.SpeechSynthesisUtterance||globalThis.SpeechSynthesisUtterance;
  if(!text)return;if(!window.speechSynthesis||!Speech){toast('Read aloud is not available on this device. The text is still visible.');return}
  stopAllAudio();const epoch=speechEpoch;
- try{const u=new Speech(text);u.lang='en-US';u.rate=.90;reading=true;refreshReadButtons();u.onend=u.onerror=()=>{if(epoch===speechEpoch){reading=false;refreshReadButtons()}};window.speechSynthesis.speak(u)}catch{reading=false;refreshReadButtons();toast('Read aloud could not start.')}
+ try{const u=new Speech(text);u.lang='en-US';u.rate=.90;reading=true;readingSection=section;refreshReadButtons();u.onend=u.onerror=()=>{if(epoch===speechEpoch){reading=false;readingSection=null;refreshReadButtons()}};window.speechSynthesis.speak(u)}catch{reading=false;readingSection=null;refreshReadButtons();toast('Read aloud could not start.')}
 }
 
 function now(){return Date.now()+Number(fb.clockOffset||0)}
-function secondsRemaining(room){return Math.max(0,Math.ceil((Number(room?.startedAt||0)+(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)*1000-now())/1000))}
-function timerHtml(room){if(room?.status!=='playing'||!room.startedAt)return '';const left=secondsRemaining(room);return `<span class="game-timer ${left===0?'urgent times-up':''}" data-time-display aria-label="Time remaining"><span data-time-label>${left===0?'⌛ Time up':'⏱'}</span> <strong data-seconds-left>${left}</strong>s</span>`}
-function totalHtml(room){return `${Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS}s per question · ${roundCount(room)} questions`}
+function secondsRemaining(room){if(isGuidedRoom(room)&&room.timerSeconds===0)return Infinity;return Math.max(0,Math.ceil((Number(room?.startedAt||0)+(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)*1000-now())/1000))}
+function timerHtml(room){if(room?.status!=='playing'||!room.startedAt)return '';const left=secondsRemaining(room);if(!Number.isFinite(left))return '<span class="game-timer">Untimed</span>';return `<span class="game-timer ${left===0?'urgent times-up':''}" data-time-display aria-label="Time remaining"><span data-time-label>${left===0?'⌛ Time up':'⏱'}</span> <strong data-seconds-left>${left}</strong>s</span>`}
+function totalHtml(room){return `${isGuidedRoom(room)&&room.timerSeconds===0?'Untimed':(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)+'s per '+(isGuidedRoom(room)?'decision':'question')} · ${roundCount(room)} ${isGuidedRoom(room)?'decisions':'questions'}`}
 function soundButtonRefresh(){const el=document.getElementById('sound-switch');if(el){el.textContent=soundEnabled?'🔊 Sound on':'🔇 Sound off';el.setAttribute('aria-pressed',String(soundEnabled))}const test=document.getElementById('sound-test');if(test)test.disabled=!soundEnabled}
 let toastTimeout;
 function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>e.classList.remove('show'),4400)}
@@ -395,6 +422,9 @@ function setRoute(query=''){history.replaceState({},'',location.pathname+query)}
 function scrollTop(){window.scrollTo({top:0,behavior:'auto'})}
 function render(){
   const previousHelp=app.querySelector?.('.math-help[open]')?.dataset?.helpKey;
+  const joinOpen=!!app.querySelector?.('.sim-live-join[open]'),rankOpen=!!app.querySelector?.('.sim-live-rank-details[open]');
+  const joinName=state.mode==='join'?app.querySelector?.('#nick')?.value:null;
+  const joinCode=state.mode==='join'?app.querySelector?.('#room-code')?.value:null;
   if(state.mode==='home')renderHome();
   else if(state.mode==='player-games')renderPlayerGames();
   else if(state.mode==='solo')renderSolo();
@@ -404,6 +434,7 @@ function render(){
   else if(state.mode==='player')renderPlayer();
   else if(state.mode==='join')renderJoin();
   else if(state.mode==='game')renderGameIntro();
+  else if(state.mode==='host-setup')renderHostSetup();
   cloudPill.textContent=state.assignedGame?'Solo lesson ready':fb.ready?'● Live rooms ready':cloudConfigured?'Connecting Firebase…':'Solo play ready';
   cloudPill.classList.toggle('off',!fb.ready);
   const logoLink=document.querySelector('.brand');
@@ -412,15 +443,21 @@ function render(){
   if(hubButton)hubButton.textContent=state.assignedGame?'↩ Game setup':state.playerOnly?'⌂ Solo games':'⌂ Game hub';
   if(previousHelp){const help=app.querySelector?.('.math-help');if(help?.dataset.helpKey===previousHelp)help.open=true;}
   if(state.assignedGame){const home=app.querySelector?.('.backlink[data-act=home]');if(home)home.textContent='← Game setup';}
+  if(joinOpen){const el=app.querySelector?.('.sim-live-join');if(el)el.open=true}if(rankOpen){const el=app.querySelector?.('.sim-live-rank-details');if(el)el.open=true}
+  if(joinName!=null){const el=app.querySelector?.('#nick');if(el)el.value=joinName}if(joinCode!=null){const el=app.querySelector?.('#room-code');if(el)el.value=joinCode}
   soundButtonRefresh();
 }
 const welcomeGames={credit:{title:'Credit Utilization',desc:'Learn how much of your credit to use.'},pause:{title:'48-Hour Pause',desc:'Practice thoughtful spending choices.'},emergency:{title:'Emergency Fund & HYSA',desc:'Build savings for unexpected expenses.'},budget:{title:'50/30/20 Budgeting',desc:'Balance needs, wants and savings.'}};
-function gameCard(id,soloOnly=false){const g=games[id],w=welcomeGames[id];return `<article class="game-card welcome-card ${id}"><div class="game-card-content"><div class="game-card-heading"><span class="game-symbol" aria-hidden="true">${g.theme}</span><div><h3>${safe(w.title)}</h3><p>${safe(w.desc)}</p></div></div><div class="button-row"><button class="btn btn-primary" data-act="game" data-game="${id}">Play solo</button>${soloOnly?'':`<button class="btn btn-ghost" data-act="create" data-game="${id}">Host room</button>`}</div></div></article>`}
+function gameCard(id,soloOnly=false){const g=games[id],w=welcomeGames[id];return `<article class="game-card welcome-card ${id}"><div class="game-card-content"><div class="game-card-heading"><span class="game-symbol" aria-hidden="true">${g.theme}</span><div><h3>${safe(w.title)}</h3><p>${safe(w.desc)}</p></div></div><div class="button-row"><button class="btn btn-primary" data-act="game" data-game="${id}">Play solo</button>${soloOnly?'':`<button class="btn btn-ghost" data-act="host-setup" data-game="${id}">Host room</button>`}</div></div></article>`}
 function playerGameCard(id){return gameCard(id,true)}
 function renderPlayerGames(){app.innerHTML=`<div class="welcome-shell"><section class="welcome-heading"><div class="section-kicker">Learn at your own pace</div><h1>Welcome to Wealthbuilding.</h1><p>Pick a game. No host or room code needed.</p></section><section class="games-grid">${Object.keys(games).map(playerGameCard).join('')}</section><p class="quiet-note">Practice with simulated money and build real-life skills.</p></div>`}
 function renderHome(){app.innerHTML=`<div class="welcome-shell"><section class="welcome-heading"><div class="section-kicker">Your financial game hub</div><h1>Welcome to Wealthbuilding.</h1><p>Build money confidence, one game at a time.</p><div class="button-row"><button class="btn btn-primary" data-act="solo-catalog">Play solo</button><button class="btn btn-ghost" data-act="join-screen">Join live game</button></div></section><div id="solo-games" class="welcome-section"><h2 class="section-title">Choose a money skill</h2><p class="section-sub">Start with guided play or choose a challenge.</p></div><section class="games-grid">${Object.keys(games).map(id=>gameCard(id)).join('')}</section><details class="welcome-tools"><summary>Solo QR codes &amp; classroom help</summary>${assignmentQRPanel()}<section class="permanent-qr-panel" aria-label="Permanent QR code for solo games"><div id="permanent-qr" class="qr-wrap qr-home"><span class="footnote">Generating QR…</span></div><div class="qr-home-text"><h2 class="section-title">All-games solo QR</h2><p>Optional: opens the full four-game solo picker. For live games, use the direct-room QR from the host screen.</p><p class="join-url"><a href="${safe(entryUrl())}">${safe(entryUrl())}</a></p><div class="button-row"><button class="btn btn-primary btn-sm" data-act="download-permanent-qr">Download QR (PNG)</button><button class="btn btn-ghost btn-sm" data-act="copy-permanent-link">Copy link</button><button class="btn btn-ghost btn-sm" data-act="guide">Live game help</button></div></div></section></details><p class="quiet-note">All money and scores are simulated for learning. Use nicknames in live games.</p></div>`;renderPermanentQR();for(const id of Object.keys(games))renderAssignmentQR(id)}
 function levelPicker(current,action='solo-level') {return `<div class="level-grid" role="group" aria-label="Choose your level">${Object.entries(LEVELS).map(([val,label])=>`<button class="level-option ${current===val?'chosen':''}" data-act="${action}" data-level="${val}" aria-pressed="${current===val}"><strong>${label}</strong><small>${val==='beginner'?'Plain language + easy numbers':val==='intermediate'?'Apply the ideas to real scenarios':'More steps + deeper decisions'}</small></button>`).join('')}</div>`}
 function renderGameIntro(){const g=games[state.game];app.innerHTML=`<div class="screen guided-screen">${state.assignedGame?'':'<button class="backlink" data-act="home">← All games</button>'}<section class="panel"><div class="guided-panel"><div class="guided-intro-title ${state.game}"><span class="game-symbol" aria-hidden="true">${g.theme}</span><div><h2>${safe(welcomeGames[state.game].title)}</h2><p>${safe(welcomeGames[state.game].desc)}</p></div></div><h3 class="guided-pick-title">How would you like to play?</h3><div class="path-card recommended"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🌱</span><div><h3>Learn by Doing</h3><p>Real-life money decisions. No math required. Try to preserve or grow your money while covering your needs.</p><span class="path-note">Start here · Your pace</span></div></div>${guidedSetup()}<button class="btn btn-primary btn-wide" data-act="guided" data-game="${state.game}">Start guided play →</button></div><div class="path-card"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🏆</span><div><h3>Challenge Yourself</h3><p>Practice with quiz questions at your level.</p></div></div><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${state.game}">Choose a level →</button></div></div></section></div>`}
+function renderHostSetup(){
+ const game=state.game;
+ app.innerHTML=`<div class="screen guided-screen"><button class="backlink" data-act="home">← All games</button><section class="panel"><div class="guided-panel"><div class="guided-intro-title"><span class="game-symbol" aria-hidden="true">${games[game].theme}</span><div><h2>Host ${safe(welcomeGames[game].title)}</h2><p>Choose a live game for your group.</p></div></div><div class="path-card recommended"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🌱</span><div><h3>Learn by Doing · Live</h3><p>Everyone manages their own practice money. See account changes, helpful choices, and live rankings together.</p></div></div><button class="btn btn-primary btn-wide" data-act="create" data-game="${game}" data-play-mode="guided">Host Learn by Doing →</button></div><div class="path-card"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🏆</span><div><h3>Challenge Yourself · Live</h3><p>Mixed-level quiz competition, just as before.</p></div></div><button class="btn btn-ghost btn-wide" data-act="create" data-game="${game}" data-play-mode="challenge">Host quiz challenge →</button></div></div></section></div>`;
+}
 function renderChallengeIntro(){const g=games[state.game];app.innerHTML=`<div class="screen"><button class="backlink" data-act="game" data-game="${state.game}">← Choose how to play</button><section class="panel"><div class="panel-header"><div><span class="tiny">${safe(g.tag)}</span><h2>${safe(g.title)}</h2></div><span style="font-size:39px">${g.theme}</span></div><div class="panel-body"><p class="intro-copy">${safe(welcomeGames[state.game].desc)} Choose your level and question count.</p><h3 class="compact-title">Your level</h3>${levelPicker(state.soloLevel)}<div class="settings-row"><label for="solo-count">Solo questions</label><select id="solo-count" data-setting="solo-count">${[5,10,15,20,30].map(n=>`<option value="${n}" ${n===state.soloCount?'selected':''}>${n} questions</option>`).join('')}</select></div><p class="footnote">You can change your level next time.</p><div class="button-row"><button class="btn btn-primary" data-act="solo" data-game="${state.game}">▶ Start ${safe(LEVELS[state.soloLevel])} solo</button></div></div></section></div>`}
 
 /* The 40-event decks are grouped into eight short chapters. After the first
@@ -505,7 +542,7 @@ function optionalBuy(m,amount,fields){
 function cardCharge(m,amount){const available=m.limit-m.card;if(amount>available)return {model:{...m},why:'The purchase exceeds your available credit. It was not made.'};return {model:{...m,card:m.card+amount},why:'You borrowed '+money(amount)+' more. The card balance increased; that money still has to be repaid.'}}
 function settleBalance(m,n,field){let amount=Math.min(n,m.cash,m[field]);return {model:{...m,cash:m.cash-amount,[field]:m[field]-amount},amount}}
 const choice=(label,good,model,why,habit)=>({label,good,model,why,habit});
-function guidedScene(game,event,m){
+function guidedSceneBase(game,event,m){
  const {kind,name,amount:a,extra}=event;const price=money(a),skip=()=>({...m});
  const spendFields=game==='budget'?['wants','cash']:['cash'];
  const spend=()=>optionalBuy(m,a,spendFields);
@@ -543,10 +580,10 @@ function guidedScene(game,event,m){
  if(kind==='pauseSave'||kind==='emergencySave'||kind==='planSavings'){
   const r=kind==='planSavings'?fundFrom(m,['cash','wants'],'savings',a):fundMove(m,'cash','savings',a);
   const b=optionalBuy(m,a,spendFields);
-  return {prompt:(kind==='planSavings'&&a===200?'Try to set aside $200 of your starting paycheck for savings and future goals.':'You want to set aside '+price+' for '+name+'. What will you do with money available today?'),options:[choice(r.amount?'Move '+money(r.amount)+' into savings':'Wait for money to become available',true,r.model,r.amount?'You moved available money into savings. Your total money did not shrink; your future goal is better protected.':'There is no available cash to move right now. Keep your goal for the next paycheck.','save'),choice('Use '+price+' for an optional purchase',false,b.model,b.why,'save')]};
+  return {prompt:(kind==='planSavings'&&a===200?'Try to set aside $200 of your starting paycheck for savings and future goals.':'You want to set aside '+price+' for '+name+'.'),options:[choice(r.amount?'Move '+money(r.amount)+' into savings':'Wait for money to become available',true,r.model,r.amount?'You moved available money into savings. Your total money did not shrink; your future goal is better protected.':'There is no available cash to move right now. Keep your goal for the next paycheck.','save'),choice('Use '+price+' for an optional purchase',false,b.model,b.why,'save')]};
  }
  if(kind==='account'){
-  return {prompt:'Where would you keep money reserved for emergencies?',options:[choice('Separate, insured and accessible savings',true,{...m,place:'Separate savings'},'An accessible, insured savings account can help keep emergency money apart from everyday spending. A high-yield savings account may earn interest.','protect'),choice('Mix it with everyday spending money',false,{...m,place:'Mixed with spending money'},'Mixing the money makes accidental spending easier. A separate reserve can help you protect it.','protect')]};
+  return {prompt:'You have money reserved for emergencies. You want to keep it safe and easy to reach.',options:[choice('Separate, insured and accessible savings',true,{...m,place:'Separate savings'},'An accessible, insured savings account can help keep emergency money apart from everyday spending. A high-yield savings account may earn interest.','protect'),choice('Mix it with everyday spending money',false,{...m,place:'Mixed with spending money'},'Mixing the money makes accidental spending easier. A separate reserve can help you protect it.','protect')]};
  }
  if(kind==='shock'){
   const paid=requiredPayment(m,a,['savings','cash']);const saveSpent=m.savings-paid.model.savings;
@@ -571,13 +608,140 @@ function guidedScene(game,event,m){
   else if(game==='budget'){let r=fundMove(incoming,'cash','needs',extra);helpful=r.model;n=r.amount;label='Set aside '+money(n)+' for essentials';why='The paycheck added '+price+'. You gave part of it a job before spending.';habit='plan'}
   else {let r=fundMove(incoming,'cash','savings',extra);helpful=r.model;n=r.amount;label='Save '+money(n)+' from this paycheck';why='The paycheck added '+price+'. You set aside money before spending.'}
   const b=optionalBuy(incoming,extra,['cash']);
-  return {prompt:'Payday! You receive '+price+' after tax. What will you do with part of it?',options:[choice(label,true,helpful,why,habit),choice('Spend '+money(extra)+' on an unplanned treat',false,b.model,'You received '+price+' and spent '+money(extra)+' on something optional. Check whether bills and goals are covered first.',habit)]};
+  return {prompt:'Payday! You receive '+price+' after tax.',options:[choice(label,true,helpful,why,habit),choice('Spend '+money(extra)+' on an unplanned treat',false,b.model,'You received '+price+' and spent '+money(extra)+' on something optional. Check whether bills and goals are covered first.',habit)]};
  }
  if(kind==='recover'){
   const r=settleBalance(m,a,'owed'),s=fundMove(m,'cash','savings',a);
   return {prompt:m.owed?'You still owe '+money(m.owed)+' on unpaid bills. You have a chance to catch up.':'You have no unpaid bills. You can build a little more savings.',options:[choice(m.owed?(r.amount?'Pay '+money(r.amount)+' toward what I owe':'Make a plan to catch up at payday'):(s.amount?'Move '+money(s.amount)+' into savings':'Wait for my next paycheck'),true,m.owed?r.model:s.model,m.owed?'You reduced the unpaid amount by '+money(r.amount)+'. A repayment does not reduce your overall money position twice.':'You preserved the money for future needs.','payoff'),choice('Leave the money available for now',!m.owed,skip(),m.owed?'The amount owed is still there. Keeping cash for necessities may help, but make a plan to catch up.':'You kept your cash available. Choose a goal when you are ready.','payoff')]};
  }
  throw Error('Unknown guided event: '+kind);
+}
+
+// Each event has a scenario, a direct question, and 3–4 distinct actions.
+// Existing choices retain their ledger effects and grading.
+const GUIDED_QUESTIONS={
+ creditWant:'What will you do about this purchase?',creditNeed:'How will you pay for this need?',creditPay:'What will you do about your credit card?',
+ pauseWant:'What will you do before spending?',pauseNeed:'How will you handle this necessary expense?',pauseSave:'What will you do with your available money?',
+ emergencySave:'How will you work toward your savings goal?',account:'Where will you keep your emergency money?',shock:'How will you cover this surprise expense?',
+ planned:'How will you pay this planned bill?',emergencyWant:'What will you do about this optional purchase?',planNeeds:'How much will you set aside for needs?',
+ planWants:'How much will you set aside for wants?',planSavings:'What will you do with money for future goals?',budgetBill:'How will you pay this bill?',
+ budgetWant:'How will you handle this purchase?',payday:'What will you do with this paycheck?',recover:'What will you do to improve your money situation?'
+};
+const EVENT_LABELS={
+ creditWant:['🛍','Spending choice','spend'],pauseWant:['🛍','Spending choice','spend'],emergencyWant:['🛍','Spending choice','spend'],budgetWant:['🛍','Spending choice','spend'],
+ creditNeed:['🧾','Essential expense','bill'],pauseNeed:['🧾','Essential expense','bill'],planned:['🧾','Planned bill','bill'],budgetBill:['🧾','Essential expense','bill'],
+ creditPay:['💳','Credit payment','plan'],recover:['↗','Getting back on track','plan'],pauseSave:['🌱','Savings opportunity','save'],emergencySave:['🌱','Savings opportunity','save'],planSavings:['🌱','Savings opportunity','save'],
+ account:['🛡','Protect your savings','save'],shock:['⚠','Unexpected expense','bill'],payday:['💵','Payday','save'],planNeeds:['🗂','Budget planning','plan'],planWants:['🗂','Budget planning','plan']
+};
+function guidedScene(game,event,m){
+ const scene=guidedSceneBase(game,event,m),{kind,amount:a,extra}=event;
+ const add=(label,good,model,why,habit)=>scene.options.push(choice(label,good,model,why,habit));
+ const keep=()=>({...m});
+ const saveSome=(n=Math.floor(a/2),sources=['cash'])=>fundFrom(m,sources,'savings',n);
+ const partialBill=(fields,allowCard=false)=>{
+  // Spend at most half the bill from available funds; the rest remains a liability.
+  const r=drawFunds(m,Math.floor(a/2),fields);
+  let left=a-r.paid,card=0;
+  if(allowCard){card=Math.min(left,Math.max(0,r.model.limit-r.model.card));r.model.card+=card;left-=card}
+  r.model.owed+=left;return {model:r.model,paid:r.paid,short:left,card};
+ };
+ if(kind==='creditWant'){
+  const b=optionalBuy(m,a,['cash']);
+  add('Pay cash instead of using credit',m.cash>=a,b.model,b.why+' You did not add card debt. Check that essential bills are covered.','credit');
+  const r=saveSome();if(r.amount>0)add('Wait and set aside '+money(r.amount)+' for later',true,r.model,'You saved part of the purchase price without borrowing.','save');
+ }else if(kind==='creditNeed'){
+  const r=partialBill(['cash','savings'],false);
+  add(r.paid?'Pay '+money(r.paid)+' now and arrange the rest':'Ask about a payment plan',false,r.model,'You paid '+money(r.paid)+' from available money. '+money(r.short)+' remains owed. Arrange the remaining payment.','bills');
+ }else if(kind==='creditPay'){
+  const n=Math.min(a,m.cash,m.card),r=settleBalance(m,Math.max(1,Math.floor(n/2)),'card');
+  if(r.amount>0&&r.amount<n)add('Make a smaller '+money(r.amount)+' extra payment',true,r.model,'You lowered your balance and kept some cash for other bills.','payoff');
+  else add('Check my due date and plan my next payment',true,keep(),'Knowing when payment is due helps you avoid missed payments. Your balance has not changed yet.','credit');
+ }else if(kind==='pauseWant'){
+  const r=saveSome();
+  add(r.amount?'Wait and save '+money(r.amount)+' instead':'Check whether I already own something similar',true,r.model,r.amount?'You kept the purchase on hold and moved money toward future goals.':'You avoided an impulse purchase by considering what you already have.','pause');
+ }else if(['pauseNeed','planned','budgetBill'].includes(kind)){
+  const r=partialBill(game==='budget'?['needs','cash','wants','savings']:['cash','savings']);
+  add(r.paid?'Pay '+money(r.paid)+' now and arrange the rest':'Contact the bill provider about a payment plan',false,r.model,(r.paid?'You paid '+money(r.paid)+'. ':'You have not paid this bill yet. ')+money(r.short)+' is still owed. Make sure the remaining payment is arranged.','bills');
+ }else if(['pauseSave','emergencySave','planSavings'].includes(kind)){
+  const sources=kind==='planSavings'?['cash','wants']:['cash'],r=saveSome(Math.floor(a/2),sources),full=Math.min(a,sources.reduce((n,k)=>n+m[k],0));
+  if(r.amount&&r.amount<full)add('Start smaller: save '+money(r.amount),true,r.model,'Small contributions still build a savings habit.','save');
+  else add('Set a reminder to save at the next payday',true,keep(),'A reminder creates a plan, but nothing has been saved on this decision.','save');
+ }else if(kind==='account'){
+  add('Keep it in a separate insured checking account',true,{...m,place:'Separate checking'},'It can stay separate and accessible there, though it may earn less interest than savings.','protect');
+ }else if(kind==='shock'){
+  const r=requiredPayment(m,a,['cash','savings']);
+  add('Use everyday cash first, then my emergency fund',true,r.model,'You used available cash before reaching into savings. '+(r.short?money(r.short)+' is still owed.':'The unexpected expense is covered.'),'protect');
+ }else if(kind==='emergencyWant'){
+  const r=saveSome();
+  add(r.amount?'Wait and save '+money(r.amount)+' for emergencies':'Wait until I can budget for it',true,r.model,'Waiting protects your reserve and makes room for future priorities.','protect');
+ }else if(kind==='planNeeds'||kind==='planWants'){
+  const field=kind==='planNeeds'?'needs':'wants',sources=field==='needs'?['cash','wants']:['cash'];
+  const full=scene.options[0].model[field]-m[field],half=scene.options[1].model[field]-m[field];
+  const r=fundFrom(m,sources,field,Math.floor(a*.75));
+  if(r.amount>half&&r.amount<full)add('Set aside '+money(r.amount)+' and review later',field==='wants',r.model,field==='needs'?'You reserved some essential money. Check that your full bills will be covered.':'You kept some money available for other priorities.','plan');
+  else {
+   const r=saveSome(Math.min(25,m.cash));
+   add(r.amount?'Set aside '+money(r.amount)+' for savings before assigning more':'Review upcoming bills before moving money',field==='wants'||!r.amount,r.model,r.amount?'Savings increased. Check that essential bills are protected first.':'Reviewing upcoming bills helps you adjust your budget.','plan');
+  }
+ }else if(kind==='budgetWant'){
+  const r=saveSome(Math.floor(a/2),['wants','cash']);
+  add(r.amount?'Wait and move '+money(r.amount)+' into savings':'Wait and compare prices',true,r.model,'You postponed optional spending to protect your plan.','save');
+ }else if(kind==='payday'){
+  const incoming={...m,cash:m.cash+a};
+  add('Keep the paycheck available for upcoming bills',true,incoming,'You received '+money(a)+' and held it for upcoming expenses. Make a plan before spending.','plan');
+  if(scene.options[0].habit!=='save'){
+   const r=fundMove(incoming,'cash','savings',extra);
+   if(r.amount)add('Move '+money(r.amount)+' into savings',true,r.model,'Your paycheck arrived and you reserved some money for the future. Remember to cover bills and payments too.','save');
+  }
+ }else if(kind==='recover'){
+  const n=m.owed?Math.min(a,m.cash,m.owed):Math.min(a,m.cash);
+  if(n>1){
+   const r=m.owed?settleBalance(m,Math.floor(n/2),'owed'):saveSome(Math.floor(n/2));
+   add('Start with '+money(r.amount)+(m.owed?' toward unpaid bills':' in savings'),true,r.model,'A smaller step still moves you toward your goal.','payoff');
+  }else add('Write down a goal for the next payday',true,keep(),'A plan helps you decide what to prioritize when more money arrives.','plan');
+ }
+ return {...scene,question:GUIDED_QUESTIONS[kind]};
+}
+function guidedEventBadge(event){
+ const [icon,label,color]=EVENT_LABELS[event.kind];
+ return `<div class="sim-event sim-event-${color}"><span aria-hidden="true">${icon}</span> ${safe(label)}</div>`;
+}
+function guidedMilestones(s,before,after){
+ const seen=new Set(s.history.flatMap(h=>(h.milestones||[]).map(x=>x.id))),out=[];
+ const cross=(id,condition,label)=>{if(condition&&!seen.has(id))out.push({id,label})};
+ cross('card',before.card>0&&after.card===0,'Credit card paid off!');
+ cross('owed',before.owed>0&&after.owed===0,'Unpaid bills cleared!');
+ if(s.game==='emergency')cross('target',before.savings<after.target&&after.savings>=after.target,'Emergency savings goal reached!');
+ else for(const goal of [100,250,500,1000])cross('save'+goal,before.savings<goal&&after.savings>=goal,money(goal)+' saved!');
+ cross('recovered',guidedNet(before)<s.start&&guidedNet(after)>=s.start,'Back to your starting money!');
+ return out;
+}
+function guidedMilestoneHtml(result){
+ return result.milestones?.length?`<div class="sim-milestones">${result.milestones.map(x=>`<span class="sim-milestone">🏅 ${safe(x.label)}</span>`).join('')}</div>`:'';
+}
+const GUIDED_CHECKPOINTS={
+ credit:['Credit is borrowed money, not extra income.','A smaller card balance leaves more credit available.','Paying debt moves money out of cash and reduces what you owe.'],
+ pause:['A pause can help you tell a want from a need.','Necessary spending is part of a healthy plan.','Even small decisions can protect tomorrow’s money.'],
+ emergency:['Emergency savings are for necessary surprises.','After an emergency, rebuild a little at a time.','Keep emergency money separate and easy to reach.'],
+ budget:['Assigning money to a bucket does not spend it.','Cover essential bills before optional wants.','A budget is a guide you can adapt when life changes.']
+};
+function guidedCheckpoint(s){return (s.index+1)%5===0?GUIDED_CHECKPOINTS[s.game][(Math.floor((s.index+1)/5)-1)%3]:''}
+const journeyBestKey='wealthbuilding-journey-bests-v15';
+let journeyBests={};
+try{journeyBests=JSON.parse(localStorage.getItem(journeyBestKey)||'{}')||{}}catch{}
+function recordJourneyBest(s){
+ if(s.history.length-1!==s.count)return;
+ // Compare only the same game, event sequence, decision count, and time limit.
+ const key=[s.game,s.count,s.minutes,...s.deck.map(e=>GUIDED_DECKS[s.game].indexOf(e))].join(':');
+ const n=guidedNet(s.model),prior=Object.hasOwn(journeyBests,key)&&Number.isFinite(journeyBests[key])?journeyBests[key]:null;
+ s.previousBest=prior;s.personalBest=prior===null||n>prior;
+ if(s.personalBest){journeyBests[key]=n;const entries=Object.entries(journeyBests).slice(-100);journeyBests=Object.fromEntries(entries);try{localStorage.setItem(journeyBestKey,JSON.stringify(journeyBests))}catch{}}
+}
+function journeyBestText(s){
+ if(s.history.length-1!==s.count)return '';
+ if(s.previousBest==null)return 'First completed run of this journey on this device. Replay to compare your results.';
+ const n=guidedNet(s.model);
+ return (s.personalBest?'New personal best! ':n===s.previousBest?'Matched your personal best! ':'')+'Previous best: '+simMoney(s.previousBest)+'. This run: '+simMoney(n)+'.';
 }
 
 function guidanceRoute(game){return state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?'?play=solo&game='+encodeURIComponent(game):'?game='+encodeURIComponent(game)}
@@ -599,7 +763,7 @@ function guidedSeconds(s){return s.deadline?Math.max(0,Math.ceil((s.deadline-Dat
 function timeString(s){const n=guidedSeconds(s);return n===null?'Untimed':Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
 function finishGuided(expired=false){
  const s=state.guided;if(state.mode!=='guided'||!s||s.finished)return;
- stopAllAudio();s.finished=true;s.expired=expired;s.animateFrom=null;
+ stopAllAudio();s.finished=true;s.expired=expired;s.animateFrom=null;recordJourneyBest(s);
  render();scrollTop();focusGuided();
 }
 function guidedExpired(){
@@ -614,8 +778,8 @@ function tickGuided(){
 function guidedChoose(i){
  const s=state.guided;if(guidedExpired()||s.result||s.index>=s.count)return;
  const scene=guidedScene(state.game,s.deck[s.index],s.model),o=scene?.options[i];if(!o)return;
- stopAllAudio();s.before={...s.model};s.animateFrom=s.before;s.model={...o.model};s.result={good:o.good,why:o.why,label:o.label,habit:o.habit};
- s.history.push({value:guidedNet(s.model),label:o.label,habit:o.habit,good:o.good,delta:guidedNet(s.model)-guidedNet(s.before)});
+ stopAllAudio();s.before={...s.model};s.animateFrom=s.before;s.model={...o.model};s.result={good:o.good,why:o.why,label:o.label,habit:o.habit,milestones:guidedMilestones(s,s.before,s.model)};
+ s.history.push({value:guidedNet(s.model),label:o.label,habit:o.habit,good:o.good,milestones:s.result.milestones,delta:guidedNet(s.model)-guidedNet(s.before)});
  playAnswerSound(o.good);render();scrollTop();focusGuided(true);
 }
 function guidedRetry(){
@@ -633,23 +797,45 @@ function focusGuided(result=false){
 }
 function simMoney(n){return n<0?'−'+money(-n):money(n)}
 function simDelta(n){return n>0?'+'+money(n):n<0?'−'+money(-n):'No change'}
-function metric(label,value){return `<div class="guided-metric"><span>${safe(label)}</span><strong>${safe(value)}</strong></div>`}
+function simAmount(n,old=n){
+ if(!Number.isFinite(old)||old===n)return simMoney(n);
+ return `<span class="sim-sr-only">${simMoney(n)}</span><span class="sim-count" aria-hidden="true" data-count-from="${old}" data-count-to="${n}">${simMoney(n)}</span>`;
+}
+let moneyAnimationFrame=0,moneyAnimationEpoch=0;
+function animateMoneyCounters(){
+ const epoch=++moneyAnimationEpoch;
+ if(moneyAnimationFrame&&window.cancelAnimationFrame)window.cancelAnimationFrame(moneyAnimationFrame);
+ const nodes=Array.from(app.querySelectorAll?.('[data-count-from]')||[]);
+ if(!nodes.length||!window.requestAnimationFrame||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ let started;
+ const frame=t=>{
+  if(epoch!==moneyAnimationEpoch)return;
+  if(started===undefined)started=t;
+  const progress=Math.min(1,(t-started)/550),ease=1-Math.pow(1-progress,3);
+  for(const node of nodes)if(node.isConnected){const a=Number(node.dataset.countFrom),b=Number(node.dataset.countTo);node.textContent=simMoney(Math.round(a+(b-a)*ease))}
+  if(progress<1)moneyAnimationFrame=window.requestAnimationFrame(frame);
+ };
+ for(const node of nodes)node.textContent=simMoney(Number(node.dataset.countFrom));
+ moneyAnimationFrame=window.requestAnimationFrame(frame);
+}
+function metric(label,value,old=value){return `<div class="guided-metric"><span class="sim-metric-label">${safe(label)}</span><strong>${simAmount(value,old)}</strong></div>`}
+
 // Widths and left offsets animate from the previous model after each choice or undo,
 // even though the application re-renders its HTML. Reduced-motion users get the final value.
-function guidedBar(segments,oldSegments=null){
+function guidedBar(segments,oldSegments=null,showLegend=true){
  const total=segments.reduce((sum,x)=>sum+x.value,0)||1,oldTotal=oldSegments?.reduce((sum,x)=>sum+x.value,0)||1;
  let x=0,oldX=0;
  const bars=segments.map((seg,i)=>{const start=oldSegments?oldX/oldTotal*100:x/total*100;const oldWidth=oldSegments?oldSegments[i].value/oldTotal*100:seg.value/total*100;
   const end=x/total*100,width=seg.value/total*100;x+=seg.value;if(oldSegments)oldX+=oldSegments[i].value;
   return `<span class="sim-segment ${seg.color} ${oldSegments?'sim-animate':''}" style="--left-start:${start.toFixed(4)}%;--left-end:${end.toFixed(4)}%;--width-start:${oldWidth.toFixed(4)}%;--width-end:${width.toFixed(4)}%"></span>`}).join('');
- return `<div class="guided-bar sim-stacked" aria-hidden="true">${bars}</div><div class="guided-legend">${segments.map(x=>`<span><i class="${x.color}" aria-hidden="true"></i>${safe(x.label)} <b>${money(x.value)}</b></span>`).join('')}</div>`;
+ return `<div class="guided-bar sim-stacked" aria-hidden="true">${bars}</div>${showLegend?`<div class="guided-legend">${segments.map((x,i)=>`<span><i class="${x.color}" aria-hidden="true"></i>${safe(x.label)} <b>${simAmount(x.value,oldSegments?.[i]?.value??x.value)}</b></span>`).join('')}</div>`:''}`;
 }
 function guidedNetMeter(s,from){
  const n=guidedNet(s.model),old=from?guidedNet(from):n,delta=n-s.start;
  const max=Math.max(1,s.start*1.35,...s.history.map(h=>h.value*1.10),old*1.10,n*1.10);
  const pos=v=>Math.max(0,Math.min(100,100*v/max));
  const status=delta>0?'up':delta<0?'down':'even';
- return `<div class="sim-position"><div class="sim-net-head"><div><span class="sim-label">Money after debt</span><strong class="sim-net-number">${simMoney(n)}</strong></div><div class="sim-net-start"><span>Started with</span><b>${simMoney(s.start)}</b></div></div><div class="sim-net-track" aria-hidden="true"><span class="sim-net-fill ${status} ${from?'sim-animate':''}" style="--width-start:${pos(old).toFixed(4)}%;--width-end:${pos(n).toFixed(4)}%"></span><i class="sim-start-marker" style="left:${pos(s.start).toFixed(4)}%" title="Starting money"></i></div><div class="sim-net-footer"><span class="sim-delta ${status}">${delta===0?'At your starting amount':simDelta(delta)+' since start'}</span><span class="sim-explain">All cash + savings − debt</span></div>${from&&old!==n?`<p class="sim-this-move">This decision: <b>${simDelta(n-old)}</b></p>`:''}</div>`;
+ return `<div class="sim-position"><div class="sim-net-head"><div><span class="sim-label">Money after debt</span><strong class="sim-net-number">${simAmount(n,old)}</strong></div><div class="sim-net-start"><span>Started with</span><b>${simMoney(s.start)}</b></div></div><div class="sim-net-track" aria-hidden="true"><span class="sim-net-fill ${status} ${from?'sim-animate':''}" style="--width-start:${pos(old).toFixed(4)}%;--width-end:${pos(n).toFixed(4)}%"></span><i class="sim-start-marker" style="left:${pos(s.start).toFixed(4)}%" title="Starting money"></i></div><div class="sim-net-footer"><span class="sim-delta ${status}">${delta===0?'At your starting amount':simDelta(delta)+' since start'}</span><span class="sim-explain">All money you own − money you owe</span></div>${from&&old!==n?`<p class="sim-this-move">This decision: <b>${simDelta(n-old)}</b></p>`:''}</div>`;
 }
 function guidedSegments(game,m){
  if(game==='credit')return [{label:'Borrowed',value:m.card,color:'g-blue'},{label:'Available credit',value:m.limit-m.card,color:'g-muted'}];
@@ -657,28 +843,33 @@ function guidedSegments(game,m){
  if(game==='budget')return [{label:'Needs',value:m.needs,color:'g-green'},{label:'Wants',value:m.wants,color:'g-gold'},{label:'Savings',value:m.savings,color:'g-blue'},{label:'Unassigned',value:m.cash,color:'g-muted'}];
  return [{label:'Spending money',value:m.cash,color:'g-green'},{label:'Savings',value:m.savings,color:'g-blue'}];
 }
+function accountCard(icon,label,n,old,caption,color='cash',extra=''){
+ return `<div class="sim-account sim-account-${color}"><div class="sim-account-title"><span aria-hidden="true">${icon}</span><span>${safe(label)}</span></div><strong class="sim-account-value">${simAmount(n,old??n)}</strong><span class="sim-account-caption">${safe(caption)}</span>${extra}</div>`;
+}
 function guidedVisual(game,s,from=null){
  const m=s.model;
- let headline='',metrics='',foot='';
+ let headline='',cards='',foot='';
+ const cash=accountCard('💵','Spending account',m.cash,from?.cash,'Money you can spend','cash');
+ const savings=accountCard('🌱','Savings account',m.savings,from?.savings,'Money set aside','save');
  if(game==='credit'){
-  headline='Credit used (utilization): '+Math.round(m.card/m.limit*100)+'%';
-  metrics=metric('Cash available',money(m.cash))+metric('Card balance',money(m.card));
-  foot='Credit limit: '+money(m.limit)+(m.savings?' · Savings: '+money(m.savings):'');
+  headline='Credit used: '+Math.round(m.card/m.limit*100)+'%';
+  cards=cash+savings+accountCard('💳','Credit card account',m.card,from?.card,'Balance owed · borrowed money','credit',`<div class="sim-credit-details"><span>Available credit <b>${simAmount(m.limit-m.card,from?from.limit-from.card:m.limit-m.card)}</b></span><span>Credit limit <b>${money(m.limit)}</b></span></div>`);
+  foot='Available credit is not your money. It is how much more you can borrow.';
  }else if(game==='emergency'){
-  headline='Emergency fund · '+money(m.target)+' practice goal';
-  metrics=metric('Everyday cash',money(m.cash))+metric('Emergency savings',money(m.savings));
+  headline='Emergency savings goal: '+money(m.target);
+  cards=cash+accountCard('🛡','Emergency savings account',m.savings,from?.savings,'Money reserved for surprises','save');
   foot=m.place?'Kept in: '+m.place:'';
  }else if(game==='budget'){
-  headline='Your available money by bucket';
-  metrics='';
-  foot='50/30/20 is a starting guide: needs, wants, savings. Assigned money is still yours until spent.';
+  headline='Your budget: money assigned to each purpose';
+  cards=accountCard('💵','Unassigned spending account',m.cash,from?.cash,'Not yet given a job','cash')+accountCard('🏠','Needs bucket',m.needs,from?.needs,'Money for essential bills','needs')+accountCard('🛍','Wants bucket',m.wants,from?.wants,'Money for optional spending','wants')+accountCard('🌱','Savings bucket',m.savings,from?.savings,'Money for future goals','save');
+  foot='The buckets are portions of your money, not extra income.';
  }else{
-  headline='Your spending and saving money';
-  metrics=metric('Spending money left',money(m.cash))+metric('Savings',money(m.savings));
+  headline='Your spending and savings';
+  cards=cash+savings;
  }
- return guidedNetMeter(s,from)+`<div class="guided-money ${game==='budget'?'sim-budget-money':''}">${metrics?`<div class="guided-metrics">${metrics}</div>`:''}<div class="guided-meter-label"><strong>${safe(headline)}</strong></div>${guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null)}${m.owed?`<p class="guided-foot needs-uncovered"><strong>Unpaid bills: ${money(m.owed)}</strong></p>`:''}${foot?`<p class="guided-foot">${safe(foot)}</p>`:''}</div>`;
+ return guidedNetMeter(s,from)+`<div class="guided-money sim-accounts"><h3 class="sim-account-heading">${game==='budget'?'Your budget accounts':'Your accounts'}</h3><div class="sim-account-grid">${cards}</div><div class="guided-meter-label"><strong>${safe(headline)}</strong></div>${guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null,false)}${m.owed||from?.owed?`<div class="sim-owed"><span>🧾 Unpaid bills · still owed</span><b>${simAmount(m.owed,from?.owed??m.owed)}</b></div>`:''}${foot?`<p class="guided-foot">${safe(foot)}</p>`:''}<div class="sim-read-finances">${readButton('finances')}</div></div>`;
 }
-function guidedOptionOrder(index){return index%2?[1,0]:[0,1]}
+function guidedOptionOrder(index,n){return Array.from({length:n},(_,i)=>(i+index)%n)}
 function guidedSummary(s){
  if(s.history.length===1)return {strongest:'You have not made a decision yet',opportunity:'Try an untimed journey and explore at your own pace'};
  const counts={};for(const h of s.history.slice(1)){const c=counts[h.habit]||(counts[h.habit]={good:0,learning:0});c[h.good?'good':'learning']++}
@@ -687,12 +878,16 @@ function guidedSummary(s){
  const opportunity=ordered.filter(([,c])=>c.learning>0).sort((a,b)=>b[1].learning-a[1].learning)[0]?.[0];
  return {strongest: strongest?HABITS[strongest]:'Exploring the choices and their consequences',opportunity:opportunity?HABITS[opportunity]:'Keep practicing these habits in new situations'};
 }
-function guidedNarration(){
- const s=state.guided;if(!s)return '';const m=s.model,net=guidedNet(m);
- const summary='Money after debt: '+simMoney(net)+'. Starting money: '+simMoney(s.start)+'. '+(m.owed?money(m.owed)+' in unpaid bills. ':'')+(state.game==='credit'?money(m.card)+' borrowed on a '+money(m.limit)+' limit. '+money(m.cash)+' cash available.':state.game==='pause'?money(m.cash)+' cash available and '+money(m.savings)+' saved.':state.game==='emergency'?money(m.savings)+' emergency savings toward '+money(m.target)+'.':money(m.needs)+' planned for needs, '+money(m.wants)+' for wants, '+money(m.savings)+' for savings, and '+money(m.cash)+' unassigned.');
- if(s.finished){const r=guidedSummary(s);return summary+' You completed '+(s.history.length-1)+' decisions. Strongest habit: '+r.strongest+'. Opportunity: '+r.opportunity+'. '+GUIDED_HABIT[state.game]}
- const scene=guidedScene(state.game,s.deck[s.index],s.result?s.before:s.model);
- return summary+' '+(s.result?s.result.why:scene.prompt+' Choices: '+guidedOptionOrder(s.index).map(i=>scene.options[i].label).join('. '));
+function guidedFinanceNarration(s=state.guided){
+ if(!s)return '';const m=s.model,net=guidedNet(m),delta=net-s.start;
+ return 'Money after debt: '+simMoney(net)+'. Starting money: '+simMoney(s.start)+'. '+(delta===0?'At your starting amount. ':money(Math.abs(delta))+(delta>0?' more':' less')+' than you started with. ')+money(m.owed)+' in unpaid bills. '+(s.game==='credit'?money(m.card)+' borrowed on a '+money(m.limit)+' limit. '+Math.round(m.card/m.limit*100)+' percent of credit used. '+money(m.limit-m.card)+' available credit, which is borrowed money, not cash. Spending account: '+money(m.cash)+'. Savings account: '+money(m.savings)+'.':s.game==='emergency'?money(m.cash)+ ' in the spending account. '+money(m.savings)+' in the emergency savings account toward '+money(m.target)+'.'+(m.place?' Kept in '+m.place+'.':''):s.game==='budget'?money(m.needs)+' planned for needs, '+money(m.wants)+' for wants, '+money(m.savings)+' for savings, and '+money(m.cash)+' unassigned.':money(m.cash)+' in your spending account and '+money(m.savings)+' in your savings account.')+' '+(s.history.length-1)+' of '+s.count+' decisions completed.';
+}
+function guidedQuestionNarration(){
+ const s=state.guided;if(!s)return '';
+ if(s.finished){const r=guidedSummary(s);return 'Strongest habit: '+r.strongest+'. Opportunity: '+r.opportunity+'. '+GUIDED_HABIT[s.game]+' '+journeyBestText(s)}
+ const scene=guidedScene(s.game,s.deck[s.index],s.result?s.before:s.model);
+ if(s.result)return 'You chose: '+s.result.label+'. '+s.result.why+' '+(s.result.milestones||[]).map(x=>x.label).join(' ')+'. '+guidedCheckpoint(s);
+ return scene.prompt+' '+scene.question+' Choices: '+guidedOptionOrder(s.index,scene.options.length).map((i,j)=>(j+1)+'. '+scene.options[i].label).join('. ');
 }
 function drawGuidedChart(s){
  const canvas=document.getElementById('guided-chart');if(!canvas?.getContext)return;
@@ -709,13 +904,14 @@ function renderGuided(){
  const back=`<button class="backlink" data-act="game" data-game="${game}">← Choose how to play</button>`;
  if(s.finished){
   const n=s.history.length-1,r=guidedSummary(s),delta=guidedNet(s.model)-s.start;
-  app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-finish"><div class="guided-celebrate" aria-hidden="true">🎉</div><h2 id="guided-heading" tabindex="-1">Your financial journey</h2><p>${s.expired?'Time is up. ':''}${n} of ${s.count} decisions completed.</p></div>${guidedVisual(game,s)}<div class="sim-chart"><h3>Your money over time</h3><canvas id="guided-chart" width="620" height="180" role="img" aria-label="${safe('Money after debt started at '+simMoney(s.start)+' and finished at '+simMoney(guidedNet(s.model))+'. '+(delta===0?'No net change.':simDelta(delta)+' overall.'))}">See the start and finish amounts below.</canvas><div class="sim-chart-labels"><span>Start<br><b>${simMoney(s.start)}</b></span><span>Finish<br><b>${simMoney(guidedNet(s.model))}</b></span></div><p class="guided-foot">The dashed line marks your starting money. Necessary spending is not a failure.</p></div><div class="guided-habit sim-reflection"><strong>Your strongest habit</strong><p>${safe(r.strongest)}</p><strong>Opportunity for growth</strong><p>${safe(r.opportunity)}</p><strong>Take this habit with you</strong><p>${safe(GUIDED_HABIT[game])}</p></div><details class="sim-history"><summary>Review your decisions</summary><ol>${s.history.slice(1).map(h=>`<li><span>${safe(h.label)}</span><b>${safe(simDelta(h.delta))}</b></li>`).join('')||'<li>No decisions were completed.</li>'}</ol></details>${readButton()}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-replay" data-game="${game}">Replay this same journey</button><button class="btn btn-ghost btn-wide" data-act="game" data-game="${game}">Choose a new journey</button><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${game}">Challenge yourself</button></div><p class="guided-foot">Practice money only. Real life may be different.</p></div></section></div>`;
+  app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-finish"><div class="guided-celebrate" aria-hidden="true">🎉</div><h2 id="guided-heading" tabindex="-1">Your financial journey</h2><p>${s.expired?'Time is up. ':''}${n} of ${s.count} decisions completed.</p></div>${guidedVisual(game,s)}${journeyBestText(s)?`<p class="sim-best">${safe(journeyBestText(s))}</p>`:''}<div class="sim-chart"><h3>Your money over time</h3><canvas id="guided-chart" width="620" height="180" role="img" aria-label="${safe('Money after debt started at '+simMoney(s.start)+' and finished at '+simMoney(guidedNet(s.model))+'. '+(delta===0?'No net change.':simDelta(delta)+' overall.'))}">See the start and finish amounts below.</canvas><div class="sim-chart-labels"><span>Start<br><b>${simMoney(s.start)}</b></span><span>Finish<br><b>${simMoney(guidedNet(s.model))}</b></span></div><p class="guided-foot">The dashed line marks your starting money. Necessary spending is not a failure.</p></div><div class="guided-habit sim-reflection"><strong>Your strongest habit</strong><p>${safe(r.strongest)}</p><strong>Opportunity for growth</strong><p>${safe(r.opportunity)}</p><strong>Take this habit with you</strong><p>${safe(GUIDED_HABIT[game])}</p></div><details class="sim-history"><summary>Review your decisions</summary><ol>${s.history.slice(1).map(h=>`<li><span>${safe(h.label)}</span><b>${safe(simDelta(h.delta))}</b></li>`).join('')||'<li>No decisions were completed.</li>'}</ol></details>${readButton()}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-replay" data-game="${game}">Replay this same journey</button><button class="btn btn-ghost btn-wide" data-act="game" data-game="${game}">Choose a new journey</button><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${game}">Challenge yourself</button></div><p class="guided-foot">Practice money only. Real life may be different.</p></div></section></div>`;
   drawGuidedChart(s);return;
  }
  const scene=guidedScene(game,s.deck[s.index],s.result?s.before:s.model);
  const from=s.animateFrom;s.animateFrom=null;
- const feedback=s.result?`<div class="guided-result ${s.result.good?'positive':'learning'}" tabindex="-1" id="guided-result" role="status"><strong>${s.result.good?'✓ Helpful choice':'💡 Let’s see what happened'}</strong><p>${safe(s.result.why)}</p></div><div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-next">${s.index===s.count-1?'See what I learned':'Next decision'} →</button><button class="btn btn-ghost btn-wide" data-act="guided-retry">Try the other choice</button></div>`:`<div class="guided-options">${guidedOptionOrder(s.index).map(i=>`<button class="guided-option" data-act="guided-choice" data-choice="${i}">${safe(scene.options[i].label)}</button>`).join('')}</div>`;
- app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">${games[game].theme} ${safe(welcomeGames[game].title)}</span><span class="guided-progress-label">Decision ${s.index+1} of ${s.count}</span></div><div class="sim-progress"><span style="width:${100*(s.history.length-1)/s.count}%"></span></div><div class="sim-session-time"><span>${s.history.length-1} completed</span><span>${s.deadline?'⏱ <b id="guided-time">'+timeString(s)+'</b> remaining':'Untimed'}</span></div><h2 id="guided-heading" tabindex="-1">${safe(GUIDED_TITLE[game])}</h2>${guidedVisual(game,s,from)}<p class="guided-prompt">${safe(scene.prompt)}</p>${readButton()}${feedback}</div></section></div>`;
+ const feedback=s.result?`<div class="guided-result ${s.result.good?'positive':'learning'}" tabindex="-1" id="guided-result" role="status"><strong>${s.result.good?'✓ Helpful choice':'💡 Let’s see what happened'}</strong><p>${safe(s.result.why)}</p>${guidedMilestoneHtml(s.result)}</div>${guidedCheckpoint(s)?`<p class="sim-checkpoint"><strong>💡 Money tip:</strong> ${safe(guidedCheckpoint(s))}</p>`:''}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-next">${s.index===s.count-1?'See what I learned':'Next decision'} →</button><button class="btn btn-ghost btn-wide" data-act="guided-retry">Try another choice</button></div>`:`<div class="guided-options">${guidedOptionOrder(s.index,scene.options.length).map(i=>`<button class="guided-option" data-act="guided-choice" data-choice="${i}">${safe(scene.options[i].label)}</button>`).join('')}</div>`;
+ app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">${games[game].theme} ${safe(welcomeGames[game].title)}</span><span class="guided-progress-label">Decision ${s.index+1} of ${s.count}</span></div><div class="sim-progress"><span style="width:${100*(s.history.length-1)/s.count}%"></span></div><div class="sim-session-time"><span>${s.history.length-1} completed</span><span>${s.deadline?'⏱ <b id="guided-time">'+timeString(s)+'</b> remaining':'Untimed'}</span></div><h2 id="guided-heading" tabindex="-1">${safe(GUIDED_TITLE[game])}</h2>${guidedVisual(game,s,from)}${guidedEventBadge(s.deck[s.index])}<p class="guided-scenario">${safe(scene.prompt)}</p><h3 class="guided-prompt">${safe(scene.question)}</h3>${readButton()}${feedback}</div></section></div>`;
+ animateMoneyCounters();
 }
 
 function newSolo(game){if(state.assignedGame)game=state.assignedGame;if(!Object.hasOwn(games,game))return;stopAllAudio();leaveRoom();state.mode='solo';state.game=game;state.solo={level:state.soloLevel,ids:pickedQuestions(game,state.soloCount),index:0,selected:null,revealed:false,score:0,vault:0,correct:0};setRoute(state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?`?play=solo&game=${game}`:`?game=${game}`);render();scrollTop()}
@@ -782,12 +978,12 @@ function mathHelp(game,id,level,key){
  return `<details class="math-help" data-help-key="${safe(key)}"><summary>💡 Need a hand?</summary><div class="math-help-body"><p>${safe(guide.rule)}</p><div class="help-example"><span class="help-caption">Example with different numbers</span>${visual}<div class="help-steps">${guide.steps.map(x=>`<span>${safe(x)}</span>`).join('')}</div></div></div></details>`;
 }
 
-function questionView({game,idx,question,selected,revealed,after='',footer='',disabled=false}){let g=games[game],count=state.solo?.ids?.length||GAME_ROUNDS;return `<div class="screen"><button class="backlink" data-act="home">${state.assignedGame?"← Game setup":"← Game hub"}</button><section class="panel"><div class="panel-header"><div><div class="tiny">${g.theme} ${safe(g.tag)}</div><h2>${safe(g.title)}</h2></div><span class="pill-tag">Round ${idx+1} / ${count}</span></div><div class="panel-body"><div class="round-head">${progress(idx,count)}<div class="scorebar">${footer}</div></div><div style="margin-top:24px" class="question-label">YOUR MONEY DECISION · ${safe(LEVELS[state.solo?.level]||"Beginner")}</div><h3 class="question-text">${safe(question.q)}</h3>${readButton()}${!revealed&&!disabled?mathHelp(game,state.solo?.ids?.[idx],state.solo?.level||"beginner",`solo:${game}:${idx}:${state.solo?.ids?.[idx]}`):""}${selectedChoice(question,selected,revealed,disabled)}${revealed?feedback(question,selected):''}${after}</div></section></div>`}
+function questionView({game,idx,question,selected,revealed,after='',footer='',disabled=false}){let g=games[game],count=state.solo?.ids?.length||GAME_ROUNDS;return `<div class="screen"><button class="backlink" data-act="home">${state.assignedGame?"← Game setup":"← Game hub"}</button><section class="panel"><div class="panel-header"><div><div class="tiny">${g.theme} ${safe(g.tag)}</div><h2>${safe(g.title)}</h2></div><span class="pill-tag">Round ${idx+1} / ${count}</span></div><div class="panel-body"><div class="round-head">${progress(idx,count)}<div class="scorebar">${footer}</div></div>${readButton('finances')}<div style="margin-top:12px" class="question-label">YOUR MONEY DECISION · ${safe(LEVELS[state.solo?.level]||"Beginner")}</div><h3 class="question-text">${safe(question.q)}</h3>${readButton()}${!revealed&&!disabled?mathHelp(game,state.solo?.ids?.[idx],state.solo?.level||"beginner",`solo:${game}:${idx}:${state.solo?.ids?.[idx]}`):""}${selectedChoice(question,selected,revealed,disabled)}${revealed?feedback(question,selected):''}${after}</div></section></div>`}
 function soloPoints(q,choice){return choice===q.correct?200:0} // same 200-point maximum across levels; no speed scoring
 function soloSave(q,choice){return q.save && Number(q.save[choice]) || 0}
 function renderSolo(){const s=state.solo, g=games[state.game];if(s.index>=s.ids.length){app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><h2>${g.theme} ${safe(g.title)}</h2><span>All rounds complete</span></div><div class="panel-body finish"><div class="emoji">🏆</div><h2>You've grown your money mindset.</h2><p>${s.ids.length} rounds of financial choices at your chosen level—and a chance to apply what you learned outside the game.</p><div class="medals"><div class="medal"><b>${s.score.toLocaleString()}</b><span>Practice points earned</span></div><div class="medal"><b>${money(s.vault)}</b><span>Potential dollars protected in scenarios</span></div></div><p>${s.correct} of ${s.ids.length} primary answers correct. Revisit any lesson and choose one habit for your future self.</p><div class="button-row" style="justify-content:center"><button class="btn btn-primary" data-act="solo" data-game="${state.game}">↻ Play again</button><button class="btn btn-gold" data-act="home">${state.assignedGame?"Change level or question count":"Explore other games"}</button></div><p class="footnote">Every level has the same points maximum; difficulty varies. This is simulated progress, not real money or guaranteed savings.</p></div></section></div>`;return}
 const q=getQuestion(state.game,s.ids[s.index],s.level);const after=s.revealed?`<button class="btn btn-primary btn-wide" data-act="next-solo">${s.index===s.ids.length-1?'See my results →':'Next round →'}</button>`:`<button class="btn btn-primary btn-wide" data-act="submit-solo" ${s.selected===null?'disabled':''}>Lock in answer →</button>`;app.innerHTML=questionView({game:state.game,idx:s.index,question:q,selected:s.selected,revealed:s.revealed,footer:`<span class="statbadge">⭐ ${s.score} pts</span><span class="statbadge gold">💰 ${money(s.vault)}</span>`,after})}
-function renderGuide(){app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">Classroom quick start</span><h2>Scan. Join. Play. Learn.</h2></div><span style="font-size:32px">📱</span></div><div class="panel-body"><ol class="setup-steps"><li>Open a game and select <strong>Host a live room</strong> on your laptop or smartboard.</li><li>Share the <strong>direct-room QR</strong> to join this live game. You may share the permanent QR separately for solo practice. The permanent QR opens <strong>solo games only</strong>; for your live class, use the <strong>direct-room QR</strong>.</li><li>For live play, show the <strong>six-character room code</strong> so players who used the permanent QR can enter it.</li><li>Participants scan, enter a <strong>nickname</strong>, and choose <strong>Beginner, Intermediate, or Advanced</strong>.</li><li>Everyone stays in one room for the host-selected number of rounds, with questions suited to their level.</li><li>When the countdown ends, <strong>the game stays on the same round</strong>. The host selects <strong>Reveal answers</strong> to discuss, then <strong>Next question</strong> to advance. It never advances automatically, even after everyone answers.</li><li>Everyone sees the <strong>shared leaderboard</strong> (with level badges) and practice savings. Each correct response earns 200 points; no speed bonus.</li></ol><div class="status">Live multiplayer needs Firebase Realtime Database + Anonymous Authentication. QR codes are just links and do not need Firebase themselves.</div><div class="button-row"><button class="btn btn-primary" data-act="home">Choose a game →</button></div><p class="footnote">The host computer must stay connected to run the room. Do not use real credit card numbers, financial account details, or student names in the game.</p></div></section></div>`}
+function renderGuide(){app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">Classroom quick start</span><h2>Scan. Join. Play. Learn.</h2></div><span style="font-size:32px">📱</span></div><div class="panel-body"><ol class="setup-steps"><li>Open a game and select <strong>Host room</strong>. Choose Learn by Doing for simulated accounts or Challenge Yourself for a mixed-level quiz.</li><li>Share the <strong>direct-room QR</strong> to join this live game. You may share the permanent QR separately for solo practice. The permanent QR opens <strong>solo games only</strong>; for your live class, use the <strong>direct-room QR</strong>.</li><li>For live play, show the <strong>six-character room code</strong> so players who used the permanent QR can enter it.</li><li>Participants scan and enter a <strong>nickname</strong>. Quiz players also choose a level. Late arrivals can join while the room is active.</li><li>Everyone shares the host-selected rounds. In Learn by Doing, choices use each player's own account balances; quiz questions match the chosen level.</li><li>When the countdown ends, <strong>the game stays on the same round</strong>. The host selects <strong>Reveal answers</strong> to discuss, then <strong>Next question</strong> to advance. It never advances automatically, even after everyone answers.</li><li>Everyone sees the <strong>shared leaderboard</strong>. Learn by Doing ranks helpful-choice rates since joining and shows money after debt; quiz answers earn 200 points. No speed bonus.</li></ol><div class="status">Live multiplayer needs Firebase Realtime Database + Anonymous Authentication. QR codes are just links and do not need Firebase themselves.</div><div class="button-row"><button class="btn btn-primary" data-act="home">Choose a game →</button></div><p class="footnote">The host computer must stay connected to run the room. Do not use real credit card numbers, financial account details, or student names in the game.</p></div></section></div>`}
 const roleName=()=>safe(state.joinName);
 function assignmentQuery(game){return '?play=solo&assigned='+encodeURIComponent(game)}
 function entryUrl(game){const u=new URL('./',location.href);u.searchParams.set('play','solo');if(game&&Object.hasOwn(games,game))u.searchParams.set('assigned',game);return u.href}
@@ -810,7 +1006,157 @@ function downloadPermanentQR(game=null){
   image.onerror=()=>{URL.revokeObjectURL(uri);toast('QR image unavailable. Use Copy permanent link.')};image.src=uri;
  }catch(e){toast('QR unavailable: '+e.message)}
 }
-function renderJoin(){let code=(state.roomCode||'').toUpperCase();app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">Phone player entrance</span><h2>Join a Wealthbuilding room</h2></div><span style="font-size:32px">📱</span></div><div class="panel-body"><form id="join-form" class="inputs"><label for="room-code">Room code</label><input id="room-code" name="code" maxlength="6" placeholder="ABC123" autocomplete="off" value="${safe(code)}" required><label for="nick">Your game nickname</label><input id="nick" name="nick" maxlength="20" placeholder="e.g. SavingStar" autocomplete="off" value="${safe(state.joinName)}" required><label>Choose your level</label><div class="level-grid">${Object.entries(LEVELS).map(([val,label])=>`<label class="level-option"><input type="radio" name="level" value="${val}" ${val==='beginner'?'checked':''}><strong>${label}</strong><small>${val==='beginner'?'Easy numbers and clear questions':val==='intermediate'?'Real-life money scenarios':'More challenging decisions'}</small></label>`).join('')}</div><button class="btn btn-primary btn-wide" type="submit" ${!fb.ready?'disabled':''}>Join game →</button></form>${!fb.ready?`<div class="status ${fb.error?'error':''}">${fb.error?safe(fb.error):'This room needs Firebase connected first. Ask the host to complete setup.'}</div>`:'<p class="footnote">All three levels play in the same room. You can switch your level before the host starts. Use a nickname, not private account details.</p>'}</div></section></div>`}
+function isGuidedRoom(r){return r?.playMode==='guided'}
+const LIVE_GUIDED_TIMERS=[0,15,20,30,45,60,90];
+function liveGuidedIds(game,count,seed=(Math.random()*4294967296)>>>0){
+ return guidedDeck(game,seed).slice(0,count).map(e=>GUIDED_DECKS[game].indexOf(e));
+}
+function liveGuidedEvent(r){return GUIDED_DECKS[r.game]?.[r.questionIds?.[r.questionIndex]]}
+function liveGuidedModel(r,p){return {...GUIDED_START[r.game],...(p?.model||{})}}
+function liveGuidedEligible(r,p){
+ // A player who joins during a reveal or after the countdown joins the next decision.
+ return Number(p.joinedAt||0)<=Number(r.startedAt||0)+(r.timerSeconds===0?Number.MAX_SAFE_INTEGER:Number(r.timerSeconds||30)*1000);
+}
+function liveGuidedMissed(m,event){
+ const model={...m};
+ if(event.kind==='payday'){
+  model.cash+=event.amount;
+  return {good:false,label:'No choice submitted',why:'Your paycheck was deposited into your spending account.',habit:'plan',model};
+ }
+ if(['creditNeed','pauseNeed','planned','budgetBill','shock'].includes(event.kind)){
+  model.owed+=event.amount;
+  return {good:false,label:'No choice submitted',why:'The necessary bill still needs to be paid. '+money(event.amount)+' is now recorded as unpaid.',habit:'bills',model};
+ }
+ return {good:false,label:'No choice submitted',why:'No money moved for this decision. You can join the next one.',habit:'plan',model};
+}
+function liveGuidedRank(r){
+ const players=Object.entries(r.players||{}).map(([uid,p])=>{
+  const rounds=Number(p.guidedRounds||0),helpful=Number(p.guidedHelpful||0);
+  return {...p,uid,rounds,helpful,rate:rounds?helpful/rounds:0,net:guidedNet(liveGuidedModel(r,p))};
+ });
+ return players.sort((a,b)=>(b.rounds>0)-(a.rounds>0)||b.rate-a.rate||b.rounds-a.rounds||b.net-a.net||String(a.name).localeCompare(String(b.name)));
+}
+function liveGuidedLeaderboard(r,own=null){
+ const rows=liveGuidedRank(r);
+ if(!rows.length)return '<p class="footnote">Players will appear as they join.</p>';
+ return `<div class="sim-live-ranking">${rows.map((p,i)=>`<div class="sim-rank-row ${p.uid===own?'sim-rank-me':''}"><span class="sim-rank-pos">${p.rounds?(i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1):'—'}</span><div class="sim-rank-name"><b>${safe(p.name)}${p.uid===own?' (you)':''}</b><small>${p.rounds?p.helpful+' / '+p.rounds+' helpful choices':'Ready to play'}</small></div><div class="sim-rank-money"><b>${simMoney(p.net)}</b><small>${p.rounds?Math.round(p.rate*100)+'% helpful':'Not ranked yet'}</small></div></div>`).join('')}</div><p class="guided-foot">Ranked by helpful choices (%) since joining. Ties favor more rounds played, then money after debt. Money shown is each player’s own position.</p>`;
+}
+function liveGuidedView(r,p){
+ if(!p||!liveGuidedEvent(r))return null;
+ const event=liveGuidedEvent(r),base=liveGuidedModel(r,p);
+ const key=r.roundKey,afterReveal=r.status==='reveal'&&p.lastResult?.key===key;
+ const before=afterReveal?{...GUIDED_START[r.game],...p.lastResult.before}:base;
+ const scene=guidedScene(r.game,event,before);
+ const pending=state.liveGuidedPending;
+ const mine=r.answers?.[key]?.[fb.uid];
+ const selected=mine?.choice??(pending?.key===key&&pending.room===state.roomCode?pending.choice:null);
+ const valid=Number.isInteger(selected)&&selected>=0&&selected<scene.options.length;
+ const result=afterReveal?p.lastResult:r.status==='playing'&&valid?scene.options[selected]:null;
+ const model=result&&r.status==='playing'?{...result.model}:base;
+ const viewKey=result?key+':'+(afterReveal?p.lastResult.choice: selected):key+':open';
+ const faux={game:r.game,model,start:guidedNet(GUIDED_START[r.game]),count:roundCount(r),index:r.questionIndex,history:[{value:guidedNet(GUIDED_START[r.game])},{value:guidedNet(model)}]};
+ return {event,scene,before,model,result,faux,viewKey,eligible:liveGuidedEligible(r,p),selected:valid?selected:null};
+}
+function liveGuidedNarration(section){
+ const r=state.room,p=r?.players?.[fb.uid];if(!p)return '';
+ const v=liveGuidedView(r,p);
+ if(section==='finances'){
+  const start=guidedNet(GUIDED_START[r.game]),m=v?.model||liveGuidedModel(r,p);
+  return guidedFinanceNarration({game:r.game,model:m,start,count:roundCount(r),history:[{value:start},...Array.from({length:p.guidedRounds||0},()=>({value:guidedNet(m)}))]});
+ }
+ if(r.status==='complete')return 'You made '+(p.guidedHelpful||0)+' helpful choices across '+(p.guidedRounds||0)+' rounds. '+GUIDED_HABIT[r.game];
+ if(!v)return 'Wait for your host to start the game.';
+ if(v.result)return 'You chose: '+v.result.label+'. '+v.result.why;
+ if(r.status==='reveal'||!v.eligible||secondsRemaining(r)<=0)return 'You can join the next decision.';
+ return v.scene.prompt+' '+v.scene.question+' Choices: '+guidedOptionOrder(r.questionIndex,v.scene.options.length).map((i,j)=>(j+1)+'. '+v.scene.options[i].label).join('. ');
+}
+function liveCodeCard(){
+ return `<div class="code-card sim-live-code"><div class="tiny">JOIN ANY TIME</div><div class="room-code">${safe(state.roomCode)}</div><div id="qr" class="qr-wrap"><span class="footnote">Generating QR…</span></div><div class="button-row" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-act="copy-link">Copy join link</button><button class="btn btn-ghost btn-sm" data-act="copy-code">Copy code</button></div></div>`;
+}
+function renderGuidedHost(r){
+ const players=Object.values(r.players||{}),total=roundCount(r),lobby=r.status==='lobby',complete=r.status==='complete',event=liveGuidedEvent(r);
+ const answerCount=Object.keys(r.answers?.[r.roundKey]||{}).filter(uid=>r.players?.[uid]).length;
+ let body='';
+ if(lobby){
+  body=`<div class="live-grid"><div>${liveCodeCard()}<div class="host-settings"><h3 class="compact-title">Game settings</h3><div class="settings-row"><label for="host-seconds">Time per decision</label><select id="host-seconds" data-setting="timerSeconds">${LIVE_GUIDED_TIMERS.map(n=>`<option value="${n}" ${r.timerSeconds===n?'selected':''}>${n?n+' seconds':'Untimed'}</option>`).join('')}</select></div><div class="settings-row"><label for="host-count">Decisions</label><select id="host-count" data-setting="questionCount">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${n===total?'selected':''}>${n} decisions</option>`).join('')}</select></div></div></div><div><h3 class="compact-title">${players.length} players ready</h3><div class="roster">${players.map(p=>`<div class="roster-item">${safe(p.name)} <small>Ready ✓</small></div>`).join('')||'<p class="footnote">Waiting for players…</p>'}</div><button class="btn btn-primary btn-wide" style="margin-top:20px" data-act="host-start" ${!players.length||state.hostConfigBusy?'disabled':''}>Start live journey →</button><p class="footnote">People may join after you start. Everyone has their own money accounts and makes decisions at the same time.</p></div></div>`;
+ }else if(complete){
+  const winner=liveGuidedRank(r).find(p=>p.rounds);
+  body=`<div class="finish"><div class="emoji">🏆</div><h2>${winner?safe(winner.name)+' leads the money habits challenge!':'Journey complete!'}</h2><p>Celebrate the decisions that helped build financial confidence.</p></div>${liveGuidedLeaderboard(r)}<div class="button-row"><button class="btn btn-primary" data-act="host-rematch">Play again with this group</button><button class="btn btn-ghost" data-act="export">Download results (CSV)</button></div>`;
+ }else if(event){
+  const scene=guidedScene(r.game,event,GUIDED_START[r.game]);
+  if(event.kind==='creditPay')scene.prompt='There may be room in your spending account for an extra credit card payment.';
+  if(event.kind==='budgetWant')scene.prompt='You want '+event.name+' for '+money(event.amount)+'. Check the money in your wants bucket.';
+  if(event.kind==='recover')scene.prompt='Review your unpaid bills and available money. You have a chance to catch up or save.';
+  const showing=r.status==='reveal';
+  body=`<div class="live-grid sim-host-live"><div><div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">${answerCount} / ${players.length} answered</span></div></div><div class="sim-host-question">${guidedEventBadge(event)}<p class="guided-scenario">${safe(scene.prompt)}</p><h3>${safe(scene.question)}</h3><p class="footnote">Players see choices based on their own account balances.</p></div>${showing?`<div class="guided-result"><strong>Discuss the money effect</strong><p>${safe(GUIDED_HABIT[r.game])}</p><p>Ask players how their accounts changed and why.</p></div>`:''}<div class="button-row"><button class="btn btn-primary btn-wide" data-act="${showing?'host-next':'host-reveal'}" ${state.hostBusy?'disabled':''}>${showing?(r.questionIndex+1===total?'Show final results →':'Next decision →'):'Reveal results & discuss →'}</button></div><p class="footnote">You control the pace. The game never advances automatically.</p><details class="sim-live-join"><summary>Show join QR · late players welcome</summary>${liveCodeCard()}</details></div><div><h3 class="compact-title">🏆 Live rankings</h3>${liveGuidedLeaderboard(r)}</div></div>`;
+ }else body='<p class="status error">This decision could not be loaded.</p>';
+ app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">LIVE LEARN BY DOING · ROOM ${safe(state.roomCode)}</span><h2>${games[r.game].theme} ${safe(welcomeGames[r.game].title)}</h2></div><span class="pill-tag">${lobby?'LOBBY':complete?'FINISHED':'DECISION '+(r.questionIndex+1)+' / '+total}</span></div><div class="panel-body">${body}</div></section></div>`;
+ if(!complete){const el=document.getElementById('qr');if(el)try{el.innerHTML=window.wealthQrSvg(joinUrl(state.roomCode))}catch{el.textContent='Use the room code to join.'}}
+}
+function renderGuidedPlayer(r,p){
+ const total=roundCount(r),game=r.game,net=guidedNet(liveGuidedModel(r,p)),v=liveGuidedView(r,p);
+ const blank={game,model:liveGuidedModel(r,p),start:guidedNet(GUIDED_START[game]),history:[{value:guidedNet(GUIDED_START[game])},{value:net}]};
+ let body='',animate=false;
+ if(r.status==='lobby'){
+  body=`<div class="guided-finish"><div class="guided-celebrate">🎮</div><h2>You're in, ${safe(p.name)}!</h2><p>Get familiar with your practice accounts while your host gets ready.</p></div>${guidedVisual(game,blank)}<div class="status">Waiting for the host to start</div>`;
+ }else if(r.status==='complete'){
+  body=`<div class="guided-finish"><div class="guided-celebrate">🏆</div><h2>Your journey is complete</h2><p>${p.guidedHelpful||0} helpful choices in ${p.guidedRounds||0} rounds since joining.</p></div>${guidedVisual(game,blank)}${readButton()}<h3 class="compact-title">Final rankings</h3>${liveGuidedLeaderboard(r,fb.uid)}<p class="guided-foot">Practice money only. Keep building your money habits.</p>`;
+ }else if(v){
+  const result=v.result,canChoose=r.status==='playing'&&!result&&v.eligible&&secondsRemaining(r)>0;
+  const visualKey=state.roomCode+':'+v.viewKey;
+  const from=result&&state.liveVisualKey!==visualKey?v.before:null;state.liveVisualKey=visualKey;animate=!!from;
+  const question=`${guidedEventBadge(v.event)}<p class="guided-scenario">${safe(v.scene.prompt)}</p><h3 class="guided-prompt">${safe(v.scene.question)}</h3>${readButton()}`;
+  let response='';
+  if(result){
+   const old=guidedNet(v.before),next=guidedNet(v.model);
+   const milestones=guidedMilestones({game,history:[],start:guidedNet(GUIDED_START[game])},v.before,v.model);
+   response=`<div class="guided-result ${result.good?'positive':'learning'}" role="status"><strong>${result.good?'✓ Helpful choice':result.label==='No choice submitted'?'Decision missed':'💡 Let’s see what happened'}</strong><p>${safe(result.why)}</p><p style="margin-top:6px"><b>Money change: ${safe(simDelta(next-old))}</b></p>${guidedMilestoneHtml({milestones})}</div><div class="status">${r.status==='playing'?'Choice locked. Wait for the host to reveal results.':'Your host is discussing the results. Next decision coming soon.'}</div>`;
+  }else if(canChoose){
+   response=`<div class="guided-options">${guidedOptionOrder(r.questionIndex,v.scene.options.length).map(i=>`<button type="button" class="guided-option" data-act="live-guided-choice" data-choice="${i}" ${state.submitBusy?'disabled':''}>${safe(v.scene.options[i].label)}</button>`).join('')}</div>`;
+  }else response='<div class="status">Wait for the host to start the next decision. Your accounts are ready.</div>';
+  body=`<div class="guided-top"><span class="guided-progress-label">Decision ${r.questionIndex+1} of ${total}</span>${timerHtml(r)}</div><div class="sim-progress"><span style="width:${100*(r.questionIndex+(r.status==='reveal'?1:0))/total}%"></span></div>${guidedVisual(game,v.faux,from)}${question}${response}${r.status==='reveal'?`<details class="sim-live-rank-details"><summary>🏆 See live rankings</summary>${liveGuidedLeaderboard(r,fb.uid)}</details>`:''}`;
+ }
+ app.innerHTML=`<div class="screen guided-screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">LIVE · ${safe(p.name)} · ${safe(state.roomCode)}</span></div><h2>${safe(welcomeGames[game].title)}</h2>${body}</div></section></div>`;
+ if(animate)animateMoneyCounters();
+}
+async function liveGuidedAnswer(index){
+ const r=state.room,code=state.roomCode,p=r?.players?.[fb.uid];
+ if(!fb.ready||!isGuidedRoom(r)||!p||r.status!=='playing'||state.submitBusy||secondsRemaining(r)<=0||!liveGuidedEligible(r,p)||r.answers?.[r.roundKey]?.[fb.uid])return;
+ const event=liveGuidedEvent(r);if(!event)return;
+ const o=guidedScene(r.game,event,liveGuidedModel(r,p)).options[index];if(!o)return;
+ let failed=false;state.submitBusy=true;state.liveGuidedPending={room:code,key:r.roundKey,choice:index};playAnswerSound(o.good);render();
+ try{await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${code}/answers/${r.roundKey}/${fb.uid}`),{choice:index})}
+ catch(e){failed=true;if(state.mode==='player'&&state.roomCode===code&&state.room?.roundKey===r.roundKey){state.liveGuidedPending=null;state.liveVisualKey='';stopAllAudio();toast('Choice not saved: '+e.message);render()}}
+ finally{state.submitBusy=false;if(state.mode==='player'&&state.roomCode===code&&(failed||state.room?.roundKey!==r.roundKey||state.room?.status!=='playing'))render()}
+}
+function applyGuidedHostAction(r,action){
+ if(!r||!isGuidedRoom(r)||r.hostId!==fb.uid)return;
+ const count=roundCount(r);
+ if(action==='start'&&r.status==='lobby'&&Object.keys(r.players||{}).length){
+  return {...r,status:'playing',questionIndex:0,roundKey:'r0',startedAt:fb.sdk.serverTimestamp(),revealedAt:null};
+ }
+ if(action==='reveal'&&r.status==='playing'){
+  const event=liveGuidedEvent(r);if(!event)return;
+  const players={...(r.players||{})};
+  for(const [uid,p] of Object.entries(players)){
+   if(!liveGuidedEligible(r,p))continue;
+   const before=liveGuidedModel(r,p),scene=guidedScene(r.game,event,before),idx=r.answers?.[r.roundKey]?.[uid]?.choice;
+   const selected=Number.isInteger(idx)&&idx>=0&&idx<scene.options.length;
+   const o=selected?scene.options[idx]:liveGuidedMissed(before,event);
+   const rounds=Number(p.guidedRounds||0)+1,helpful=Number(p.guidedHelpful||0)+(o.good?1:0);
+   players[uid]={...p,model:o.model,guidedRounds:rounds,guidedHelpful:helpful,lastResult:{key:r.roundKey,choice:selected?idx:-1,good:o.good,why:o.why,label:o.label,habit:o.habit,before}};
+  }
+  return {...r,players,status:'reveal',revealedAt:fb.sdk.serverTimestamp()};
+ }
+ if(action==='next'&&r.status==='reveal'){
+  if(r.questionIndex+1>=count)return {...r,status:'complete'};
+  const i=r.questionIndex+1;return {...r,status:'playing',questionIndex:i,roundKey:'r'+i,startedAt:fb.sdk.serverTimestamp(),revealedAt:null};
+ }
+ if(action==='rematch'&&r.status==='complete'){
+  return {...r,status:'lobby',questionIndex:0,roundKey:'r0',startedAt:null,revealedAt:null,questionIds:liveGuidedIds(r.game,count),answers:null,players:Object.fromEntries(Object.entries(r.players||{}).map(([uid,p])=>[uid,{name:p.name,level:p.level||'beginner',score:0,vault:0,joinedAt:p.joinedAt||Date.now()}]))};
+ }
+}
+function renderJoin(){let code=(state.roomCode||'').toUpperCase();app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">Phone player entrance</span><h2>Join a Wealthbuilding room</h2></div><span style="font-size:32px">📱</span></div><div class="panel-body"><form id="join-form" class="inputs"><label for="room-code">Room code</label><input id="room-code" name="code" maxlength="6" placeholder="ABC123" autocomplete="off" value="${safe(code)}" required><label for="nick">Your game nickname</label><input id="nick" name="nick" maxlength="20" placeholder="e.g. SavingStar" autocomplete="off" value="${safe(state.joinName)}" required>${isGuidedRoom(state.room)?'<div class="status">Learn by Doing: no level selection needed.</div>':'<label>Choose your level</label>'}<div class="level-grid" ${isGuidedRoom(state.room)?'hidden':''}>${Object.entries(LEVELS).map(([val,label])=>`<label class="level-option"><input type="radio" name="level" value="${val}" ${val==='beginner'?'checked':''}><strong>${label}</strong><small>${val==='beginner'?'Easy numbers and clear questions':val==='intermediate'?'Real-life money scenarios':'More challenging decisions'}</small></label>`).join('')}</div><button class="btn btn-primary btn-wide" type="submit" ${!fb.ready?'disabled':''}>Join game →</button></form>${!fb.ready?`<div class="status ${fb.error?'error':''}">${fb.error?safe(fb.error):'This room needs Firebase connected first. Ask the host to complete setup.'}</div>`:'<p class="footnote">Join even after the host starts. Learn by Doing uses personal practice accounts; quiz rooms use your chosen level. Use a nickname, not private account details.</p>'}</div></section></div>`}
 function playersOf(room){return Object.entries(room?.players||{}).map(([uid,p])=>({uid,...p})).sort((a,b)=>(b.score||0)-(a.score||0)||(b.vault||0)-(a.vault||0)||(a.name||'').localeCompare(b.name||''))}
 function leaderboard(room){const players=playersOf(room);if(!players.length)return '<p class="footnote">Players will appear here as they join.</p>';return `<table class="leaderboard"><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Jar</th></tr></thead><tbody>${players.map((p,i)=>`<tr><td class="pos">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td><td>${safe(p.name)}<small class="level-mini">${safe(LEVELS[p.level]||'Beginner')}</small></td><td>${Number(p.score||0).toLocaleString()}</td><td>${money(p.vault)}</td></tr>`).join('')}</tbody></table>`}
 const ROUND_FOCUS = {
@@ -820,7 +1166,7 @@ const ROUND_FOCUS = {
  budget:['Calculate Needs','Set Savings & Extra Debt','Recognize Needs','Recognize Wants','Calculate Wants','Rebalance bucket percentages','Use extra income','Adjust to unexpected expenses']
 };
 function renderHost(){
- const r=state.room;if(!r){app.innerHTML='<div class="screen"><div class="status">Connecting to your room…</div></div>';return}
+ const r=state.room;if(isGuidedRoom(r)){renderGuidedHost(r);return}if(!r){app.innerHTML='<div class="screen"><div class="status">Connecting to your room…</div></div>';return}
  const players=playersOf(r),total=roundCount(r),qId=(r.questionIds||[])[r.questionIndex||0],q=games[r.game]?.questions[qId],answerCount=Object.keys(r.answers?.[r.roundKey]||{}).filter(uid=>r.players?.[uid]).length;
  let body='';
  if(r.status==='lobby'){
@@ -829,15 +1175,15 @@ function renderHost(){
    body=`<h3 class="compact-title">🏆 Final scoreboard</h3>${leaderboard(r)}<div class="button-row" style="margin-top:20px"><button class="btn btn-gold" data-act="export">Download scores (CSV)</button><button class="btn btn-ghost" data-act="host-rematch">New game, same players</button></div><p class="footnote">All points and jars are hypothetical. Different levels mean this is a learning-friendly leaderboard, not a standardized ability ranking.</p>`;
  } else if(!q){body='<div class="status error">The game question was not found. Please create a new room.</div>'}
  else {
-   body=`<div class="live-grid"><div><div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">${answerCount} / ${players.length} answered</span></div></div><div class="question-label" style="margin-top:23px">ROUND ${r.questionIndex+1} / ${total} · ${r.status==='playing'?'Thinking time':'Learning takeaway'}</div><h3 class="question-text">${safe(ROUND_FOCUS[r.game]?.[qId]||'Money decision')}</h3><div class="focus-panel"><div style="font-size:35px">📱</div><strong>Same round. Different challenge levels.</strong><p>Each player receives their own level-specific question. ${r.status==='playing'?'You decide when to reveal and discuss answers—even after the timer reaches zero.':'Take as much time as needed to teach the idea. Only you can move everyone forward.'}</p></div>${r.status==='reveal'?`<div class="feedback"><b>Teaching takeaway (intermediate example)</b><p>${safe(q.why)}</p><p style="margin-top:7px">${safe(q.tip||'')}</p></div>`:''}<div class="button-row"><button class="btn btn-primary" data-act="${r.status==='playing'?'host-reveal':'host-next'}" ${state.hostBusy?'disabled':''}>${r.status==='playing'?'🔍 Reveal answers & discuss':r.questionIndex+1>=total?'🏆 Show final results →':'➡️ Next question →'}</button><button class="btn btn-ghost" data-act="copy-link">Share join link</button></div><div class="status" data-host-hint>⏸ Only the host controls when answers are revealed and when the next question begins. The countdown never advances the game.</div></div><div><h3 class="compact-title">🏆 Live leaderboard</h3>${leaderboard(r)}</div></div>`;
+   body=`<div class="live-grid"><div><div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">${answerCount} / ${players.length} answered</span></div></div><div class="question-label" style="margin-top:23px">ROUND ${r.questionIndex+1} / ${total} · ${r.status==='playing'?'Thinking time':'Learning takeaway'}</div><h3 class="question-text">${safe(ROUND_FOCUS[r.game]?.[qId]||'Money decision')}</h3><div class="focus-panel"><div style="font-size:35px">📱</div><strong>Same round. Different challenge levels.</strong><p>Each player receives their own level-specific question. ${r.status==='playing'?'You decide when to reveal and discuss answers—even after the timer reaches zero.':'Take as much time as needed to teach the idea. Only you can move everyone forward.'}</p></div>${r.status==='reveal'?`<div class="feedback"><b>Teaching takeaway (intermediate example)</b><p>${safe(q.why)}</p><p style="margin-top:7px">${safe(q.tip||'')}</p></div>`:''}<div class="button-row"><button class="btn btn-primary" data-act="${r.status==='playing'?'host-reveal':'host-next'}" ${state.hostBusy?'disabled':''}>${r.status==='playing'?'🔍 Reveal answers & discuss':r.questionIndex+1>=total?'🏆 Show final results →':'➡️ Next question →'}</button><button class="btn btn-ghost" data-act="copy-link">Share join link</button></div><div class="status" data-host-hint>⏸ Only the host controls when answers are revealed and when the next question begins. The countdown never advances the game.</div><details class="sim-live-join"><summary>Show QR · late players welcome</summary>${liveCodeCard()}</details></div><div><h3 class="compact-title">🏆 Live leaderboard</h3>${leaderboard(r)}</div></div>`;
  }
  app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">LIVE HOST · ROOM ${safe(state.roomCode)}</span><h2>${games[r.game]?.theme||'🏆'} ${safe(games[r.game]?.title||'Wealthbuilding')}</h2></div><span class="pill-tag">${safe(r.status).toUpperCase()}</span></div><div class="panel-body">${body}</div></section></div>`;
- if(r.status==='lobby')drawQR(state.roomCode);
+ if(r.status==='lobby')drawQR(state.roomCode);else if(r.status!=='complete'){const qr=document.getElementById('qr');if(qr)try{qr.innerHTML=window.wealthQrSvg(joinUrl(state.roomCode))}catch{qr.textContent='Use the room code to join.'}}
 }
 function drawQR(code){const el=$('#qr');if(!el)return;try{el.innerHTML=window.wealthQrSvg(state.roomQrMode==='direct'?joinUrl(code):entryUrl())}catch(e){el.innerHTML='<span class="footnote">QR unavailable. Use the join link below.</span>';console.error(e)}}
 function renderPlayer(){
  const r=state.room;if(!r){app.innerHTML='<div class="screen"><div class="status">Connecting to room…</div></div>';return}
- const p=r.players?.[fb.uid],game=games[r.game];if(!p){renderJoin();return}
+ const p=r.players?.[fb.uid],game=games[r.game];if(!p){renderJoin();return}if(isGuidedRoom(r)){renderGuidedPlayer(r,p);return}
  const total=roundCount(r),qid=(r.questionIds||[])[r.questionIndex||0],q=getQuestion(r.game,qid,p.level||'beginner'),mine=r.answers?.[r.roundKey]?.[fb.uid],selected=mine?.choice??state.localChoice??null,answered=mine!=null;
  let body='';
  if(r.status==='lobby'){
@@ -846,23 +1192,31 @@ function renderPlayer(){
   body=`<div class="finish"><div class="emoji">🏆</div><h2>Mission complete!</h2><p>You made ${total} money decisions at the ${safe(LEVELS[p.level]||'Beginner')} level. Choose one money habit to apply.</p><div class="medals"><div class="medal"><b>${Number(p.score||0).toLocaleString()}</b><span>Practice points</span></div><div class="medal"><b>${money(p.vault)}</b><span>Potential dollars protected</span></div></div><h3 class="compact-title">Final leaderboard</h3>${leaderboard(r)}<button class="btn btn-gold" data-act="home" style="margin-top:20px">Explore other games</button><p class="footnote">Different levels test the same concepts at different difficulty levels, so scores are for motivation rather than formal assessment.</p></div>`;
  }else if(!q){body='<div class="status error">The current question could not be loaded.</div>'}
  else{
-  const reveal=r.status==='reveal';body=`<div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">⭐ ${p.score||0} pts</span><span class="statbadge gold">💰 ${money(p.vault)}</span></div></div><div class="question-label" style="margin-top:22px">ROUND ${r.questionIndex+1} / ${total} · ${safe(LEVELS[p.level]||'Beginner').toUpperCase()}</div><h3 class="question-text">${safe(q.q)}</h3>${readButton()}${!reveal&&!answered&&secondsRemaining(r)>0?mathHelp(r.game,qid,p.level||"beginner",`live:${state.roomCode}:${r.roundKey}:${qid}`):""}${selectedChoice(q,selected,reveal,answered||secondsRemaining(r)<=0)}${reveal?feedback(q,answered?mine.choice:-1):''}${reveal?'<div class="status success">👩‍🏫 Your host is reviewing this answer. Stay here until the host chooses Next question.</div>':answered?`<div class="status success" role="status">${mine.choice===q.correct?'🎉 ✅ Correct! Great work!':'😅 🧠 Good effort! Your host will explain the answer.'}<div class="footnote" style="margin-top:6px">🔒 Answer locked in. Wait for your host to reveal the results.</div></div>`:secondsRemaining(r)<=0?'<div class="status">⌛ Time is up! Wait for your host to reveal and explain the answer.</div>':`<button class="btn btn-primary btn-wide" data-act="player-answer" ${selected===null||state.submitBusy?'disabled':''}>Submit answer →</button>`}`;
+  const reveal=r.status==='reveal';body=`<div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">⭐ ${p.score||0} pts</span><span class="statbadge gold">💰 ${money(p.vault)}</span></div></div>${readButton('finances')}<div class="question-label" style="margin-top:12px">ROUND ${r.questionIndex+1} / ${total} · ${safe(LEVELS[p.level]||'Beginner').toUpperCase()}</div><h3 class="question-text">${safe(q.q)}</h3>${readButton()}${!reveal&&!answered&&secondsRemaining(r)>0?mathHelp(r.game,qid,p.level||"beginner",`live:${state.roomCode}:${r.roundKey}:${qid}`):""}${selectedChoice(q,selected,reveal,answered||secondsRemaining(r)<=0)}${reveal?(answered?feedback(q,mine.choice):`<div class="feedback"><b>Round takeaway</b><p>${safe(q.why)}</p><p>${safe(q.tip||'')}</p></div>`):''}${reveal?'<div class="status success">👩‍🏫 Your host is reviewing this answer. Stay here until the host chooses Next question.</div>':answered?`<div class="status success" role="status">${mine.choice===q.correct?'🎉 ✅ Correct! Great work!':'😅 🧠 Good effort! Your host will explain the answer.'}<div class="footnote" style="margin-top:6px">🔒 Answer locked in. Wait for your host to reveal the results.</div></div>`:secondsRemaining(r)<=0?'<div class="status">⌛ Time is up! Wait for your host to reveal and explain the answer.</div>':`<button class="btn btn-primary btn-wide" data-act="player-answer" ${selected===null||state.submitBusy?'disabled':''}>Submit answer →</button>`}`;
  }
  app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">PLAYER · ${safe(p.name)} · ${safe(LEVELS[p.level]||'Beginner')} · ROOM ${safe(state.roomCode)}</span><h2>${game?.theme||'🎮'} ${safe(game?.title||'Wealthbuilding')}</h2></div><span class="pill-tag">${safe(r.status).toUpperCase()}</span></div><div class="panel-body">${body}</div></section></div>`;
 }
-function leaveRoom(){stopAllAudio();if(state.unsub){state.unsub();state.unsub=null}state.room=null;state.roomCode=null;state.lastWarnKey='';state.lastTimerExpiredKey='';state.lastHostCommand='' }
+function leaveRoom(){stopAllAudio();if(state.unsub){state.unsub();state.unsub=null}state.room=null;state.roomCode=null;state.lastWarnKey='';state.lastTimerExpiredKey='';state.lastHostCommand='';state.liveGuidedPending=null;state.liveVisualKey='' }
 function updateRoomState(code){
  if(state.unsub)state.unsub();state.roomCode=code;state.lastQuestionKey='';state.lastWarnKey='';
  state.unsub=fb.sdk.onValue(fb.sdk.ref(fb.db,'rooms/'+code),snap=>{
   if(!snap.exists()){stopAllAudio();state.room=null;toast('This room is no longer available.');return}
-  const next=snap.val();if(state.room&&(next.roundKey!==state.room.roundKey||next.status!==state.room.status||next.questionIndex!==state.room.questionIndex))stopAllAudio();if(state.room&&(next.questionIndex!==state.room.questionIndex||next.status==='lobby')){state.localChoice=null;state.lastWarnKey='';state.lastTimerExpiredKey=''}
-  state.room=next;state.mode=next.hostId===fb.uid?'host':next.players?.[fb.uid]?'player':'join';state.game=next.game;render();tickLive();
+  const next=snap.val(),prior=state.room;
+  const samePhase=prior&&next.roundKey===prior.roundKey&&next.status===prior.status;
+  const sameOwn=prior&&JSON.stringify(next.players?.[fb.uid])===JSON.stringify(prior.players?.[fb.uid]);
+  const skipJoinRender=state.mode==='join'&&prior&&samePhase&&!next.players?.[fb.uid]&&prior.playMode===next.playMode;
+  const ownAnswer=next.answers?.[next.roundKey]?.[fb.uid]?.choice;
+  const beforeAnswer=prior?.answers?.[prior.roundKey]?.[fb.uid]?.choice;
+  const skipPlayerRender=isGuidedRoom(next)&&state.mode==='player'&&next.status==='playing'&&samePhase&&sameOwn&&(ownAnswer===beforeAnswer||ownAnswer===state.liveGuidedPending?.choice);
+  if((prior&&next.roundKey!==prior.roundKey)||next.status==='lobby'||next.status==='reveal'||next.status==='complete')state.liveGuidedPending=null;if(state.room&&(next.roundKey!==state.room.roundKey||next.status!==state.room.status||next.questionIndex!==state.room.questionIndex))stopAllAudio();if(state.room&&(next.questionIndex!==state.room.questionIndex||next.status==='lobby')){state.localChoice=null;state.lastWarnKey='';state.lastTimerExpiredKey=''}
+  state.room=next;state.mode=next.hostId===fb.uid?'host':next.players?.[fb.uid]?'player':'join';state.game=next.game;if(!skipPlayerRender&&!skipJoinRender)render();tickLive();
  },err=>toast('Live room error: '+err.message));
 }
 function tickLive(){
  const r=state.room;if(!r)return;
  if(r.status==='playing'&&r.startedAt){
   const left=secondsRemaining(r);
+  if(!Number.isFinite(left))return;
   document.querySelectorAll('[data-seconds-left]').forEach(e=>{
     e.textContent=String(left);
     e.parentElement?.classList.toggle('urgent',left<=5);
@@ -876,7 +1230,7 @@ function tickLive(){
   if(left===0){
    if(state.mode==='player'){
     const submit=app.querySelector('[data-act="player-answer"]');if(submit)submit.disabled=true;
-    app.querySelectorAll('[data-act="choose"]').forEach(b=>b.disabled=true);
+    app.querySelectorAll('[data-act="choose"],[data-act="live-guided-choice"]').forEach(b=>b.disabled=true);
    }
    // Refresh the time-up message once; do NOT reveal or move to next round.
    if(state.lastTimerExpiredKey!==warningKey){state.lastTimerExpiredKey=warningKey;render()}
@@ -894,24 +1248,24 @@ async function initFirebase(){if(!cloudConfigured){render();return}try{
  ]);
  const firebaseAppInstance=firebaseApp.initializeApp(config);fb.auth=firebaseAuth.getAuth(firebaseAppInstance);fb.db=firebaseDB.getDatabase(firebaseAppInstance);fb.sdk={...firebaseDB};const credential=await firebaseAuth.signInAnonymously(fb.auth);fb.uid=credential.user.uid;fb.sdk.onValue(fb.sdk.ref(fb.db,'.info/serverTimeOffset'),s=>{fb.clockOffset=Number(s.val()||0)},()=>{});fb.ready=true;fb.error=null;render();let params=new URLSearchParams(location.search);let room=params.get('room')||params.get('host');if(room&&/^[A-Z2-9]{6}$/i.test(room)){state.roomCode=room.toUpperCase();state.mode='join';updateRoomState(state.roomCode)}
  }catch(e){fb.error='Live setup error: '+e.message+'. Check Firebase configuration, anonymous sign-in, and authorized domain.';fb.ready=false;render();console.error(e)}}
-async function createRoom(game){
+async function createRoom(game,playMode='challenge'){
  if(state.unsub)leaveRoom();if(!fb.ready){toast('Firebase connection is needed for live rooms.');return}
- const code=uniqueCode();try{
-  await fb.sdk.set(fb.sdk.ref(fb.db,'rooms/'+code),{hostId:fb.uid,game,status:'lobby',questionIndex:0,roundKey:'r0',timerSeconds:DEFAULT_TIMER_SECONDS,questionCount:DEFAULT_QUESTION_COUNT,questionIds:pickedQuestions(game,DEFAULT_QUESTION_COUNT),createdAt:fb.sdk.serverTimestamp()});
+ const code=uniqueCode();const guided=playMode==='guided';try{
+  await fb.sdk.set(fb.sdk.ref(fb.db,'rooms/'+code),{hostId:fb.uid,game,status:'lobby',questionIndex:0,roundKey:'r0',playMode:guided?'guided':'challenge',timerSeconds:guided?30:DEFAULT_TIMER_SECONDS,questionCount:DEFAULT_QUESTION_COUNT,questionIds:guided?liveGuidedIds(game,DEFAULT_QUESTION_COUNT):pickedQuestions(game,DEFAULT_QUESTION_COUNT),createdAt:fb.sdk.serverTimestamp()});
   setRoute('?host='+code);state.mode='host';state.game=game;updateRoomState(code);scrollTop();
  }catch(e){toast('Unable to create room: '+e.message)}
 }
 async function hostConfig(field,value){
  const r=state.room;if(!fb.ready||!r||r.hostId!==fb.uid||r.status!=='lobby'||state.hostConfigBusy)return;
  let v=Number(value);
- if(field==='timerSeconds'&&!([10,15,20,30].includes(v)))return toast('Choose 10, 15, 20, or 30 seconds.');
- if(field==='questionCount'&&(!Number.isInteger(v)||v<1||v>MAX_QUESTION_COUNT))return toast('Choose 1–30 questions.');
+ if(field==='timerSeconds'&&!(isGuidedRoom(r)?LIVE_GUIDED_TIMERS:[10,15,20,30]).includes(v))return toast('Choose a valid time.');
+ if(field==='questionCount'&&(isGuidedRoom(r)?!GUIDED_COUNTS.includes(v):(!Number.isInteger(v)||v<1||v>MAX_QUESTION_COUNT)))return toast('Choose a valid decision count.');
  if(!['timerSeconds','questionCount'].includes(field))return;
  state.hostConfigBusy=true;
- try{const updates=field==='questionCount'?{questionCount:v,questionIds:pickedQuestions(r.game,v)}:{timerSeconds:v};await fb.sdk.update(fb.sdk.ref(fb.db,'rooms/'+state.roomCode),updates)}
+ try{const updates=field==='questionCount'?{questionCount:v,questionIds:isGuidedRoom(r)?liveGuidedIds(r.game,v):pickedQuestions(r.game,v)}:{timerSeconds:v};await fb.sdk.update(fb.sdk.ref(fb.db,'rooms/'+state.roomCode),updates)}
  catch(e){toast('Could not save host setting: '+e.message)}finally{state.hostConfigBusy=false;render()}
 }
-async function joinRoom(code,name,level="beginner"){if(!fb.ready){toast('Live rooms require Firebase configuration.');return}code=code.trim().toUpperCase();name=name.trim().slice(0,20);level=Object.hasOwn(LEVELS,level)?level:'beginner';if(!/^[A-Z2-9]{6}$/.test(code)){toast('Please enter the 6-character room code.');return}if(name.length<2){toast('Please choose a nickname with at least 2 characters.');return}try{let rr=fb.sdk.ref(fb.db,'rooms/'+code);let snap=await fb.sdk.get(rr);if(!snap.exists()){toast('Room not found. Check the code.');return}let room=snap.val();if(room.status!=='lobby'&&!room.players?.[fb.uid]){toast('This game has started. Ask the host to make a new room.');return}if(room.hostId===fb.uid){state.mode='host';updateRoomState(code);return}if(!room.players?.[fb.uid]){await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${code}/players/${fb.uid}`),{name,level,score:0,vault:0,joinedAt:Date.now()})}state.joinName=name;state.mode='player';setRoute('?room='+code);updateRoomState(code);scrollTop()}catch(e){toast('Unable to join: '+e.message)}}
+async function joinRoom(code,name,level="beginner"){if(!fb.ready){toast('Live rooms require Firebase configuration.');return}code=code.trim().toUpperCase();name=name.trim().slice(0,20);level=Object.hasOwn(LEVELS,level)?level:'beginner';if(!/^[A-Z2-9]{6}$/.test(code)){toast('Please enter the 6-character room code.');return}if(name.length<2){toast('Please choose a nickname with at least 2 characters.');return}try{let rr=fb.sdk.ref(fb.db,'rooms/'+code);let snap=await fb.sdk.get(rr);if(!snap.exists()){toast('Room not found. Check the code.');return}let room=snap.val();if(room.status==='complete'&&!room.players?.[fb.uid]){toast('This game has ended. Ask the host to start another round.');return}if(room.hostId===fb.uid){state.mode='host';updateRoomState(code);return}if(!room.players?.[fb.uid]){await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${code}/players/${fb.uid}`),{name,level,score:0,vault:0,joinedAt:fb.sdk.serverTimestamp()})}state.joinName=name;state.mode='player';setRoute('?room='+code);updateRoomState(code);scrollTop()}catch(e){toast('Unable to join: '+e.message)}}
 async function setPlayerLevel(level){const r=state.room;if(!fb.ready||!r||r.status!=='lobby'||!r.players?.[fb.uid]||!Object.hasOwn(LEVELS,level))return;try{await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${state.roomCode}/players/${fb.uid}/level`),level)}catch(e){toast('Could not change level: '+e.message)}}
 async function hostUpdate(action){
  const r=state.room,code=state.roomCode;if(!fb.ready||!r||r.hostId!==fb.uid||state.hostBusy)return;
@@ -919,6 +1273,14 @@ async function hostUpdate(action){
  if(state.lastHostCommand===commandKey)return;state.lastHostCommand=commandKey;
  state.hostBusy=true;
  try{
+  if(isGuidedRoom(r)){
+   const result=await fb.sdk.runTransaction(fb.sdk.ref(fb.db,'rooms/'+code),current=>{
+    if(!current||current.roundKey!==r.roundKey||current.status!==r.status)return;
+    return applyGuidedHostAction(current,action);
+   },{applyLocally:false});
+   if(!result.committed){state.lastHostCommand='';toast('Room changed. Try the action again.')}
+   return;
+  }
   if(action==='start'){
    if(!playersOf(r).length)return toast('You need at least one player.');
    await fb.sdk.update(fb.sdk.ref(fb.db,'rooms/'+code),{status:'playing',questionIndex:0,roundKey:'r0',startedAt:fb.sdk.serverTimestamp(),revealedAt:null});
@@ -941,8 +1303,8 @@ async function hostUpdate(action){
  }catch(e){state.lastHostCommand='';toast('Host update failed: '+e.message)}finally{state.hostBusy=false;render()}
 }
 async function playerAnswer(){const r=state.room,code=state.roomCode,chosen=state.localChoice;if(!fb.ready||!r||r.status!=='playing'||chosen===null||state.submitBusy)return;if(r.startedAt&&secondsRemaining(r)<=0)return toast('Time is up for this question.');if(r.answers?.[r.roundKey]?.[fb.uid])return;const q=getQuestion(r.game,r.questionIds[r.questionIndex],r.players?.[fb.uid]?.level||'beginner');playAnswerSound(chosen===q.correct);state.submitBusy=true;try{await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${code}/answers/${r.roundKey}/${fb.uid}`),{choice:chosen})}catch(e){toast('Could not submit answer: '+e.message)}finally{state.submitBusy=false;render()}}
-function exportScores(){let r=state.room;if(!r)return;const lines=['Rank,Nickname,Level,Score,Practice Jar ($)'];playersOf(r).forEach((p,i)=>lines.push(`${i+1},"${(p.name||'').replaceAll('"','""')}",${p.level||'beginner'},${Number(p.score||0)},${Number(p.vault||0)}`));const csv=lines.join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`wealthbuilding-${state.roomCode}-scores.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
-async function handleAction(event){const b=event.target.closest('[data-act]');if(!b)return;const action=b.dataset.act,game=b.dataset.game;unlockAudio();if(state.assignedGame&&['create','join-screen','guide','solo-catalog','download-permanent-qr','copy-permanent-link','download-assignment-qr','copy-assignment-link','qr-view','host-start','host-reveal','host-next','host-rematch','player-answer','export','player-level','copy-link','copy-code'].includes(action))return;
+function exportScores(){let r=state.room;if(!r)return;const lines=isGuidedRoom(r)?['Rank,Nickname,Helpful Choices,Eligible Rounds,Money After Debt ($)']:['Rank,Nickname,Level,Score,Practice Jar ($)'];if(isGuidedRoom(r)){liveGuidedRank(r).forEach((p,i)=>lines.push(`${p.rounds?i+1:''},"${String(p.name||'').replaceAll('"','""')}",${p.helpful},${p.rounds},${p.net}`))}else playersOf(r).forEach((p,i)=>lines.push(`${i+1},"${(p.name||'').replaceAll('"','""')}",${p.level||'beginner'},${Number(p.score||0)},${Number(p.vault||0)}`));const csv=lines.join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`wealthbuilding-${state.roomCode}-scores.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+async function handleAction(event){const b=event.target.closest('[data-act]');if(!b)return;const action=b.dataset.act,game=b.dataset.game;unlockAudio();if(state.assignedGame&&['host-setup','live-guided-choice','create','join-screen','guide','solo-catalog','download-permanent-qr','copy-permanent-link','download-assignment-qr','copy-assignment-link','qr-view','host-start','host-reveal','host-next','host-rematch','player-answer','export','player-level','copy-link','copy-code'].includes(action))return;
  if(['home','game','guided','guided-replay','guided-next','guided-retry','challenge','solo','next-solo','solo-level','join-screen','guide','create','host-start','host-reveal','host-next','host-rematch'].includes(action))stopAllAudio();
  if(action==='home'){leaveRoom();state.mode=state.assignedGame?'game':state.playerOnly?'player-games':'home';if(state.assignedGame)state.game=state.assignedGame;state.localChoice=null;setRoute(state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?'?play=solo':'');render();scrollTop()}
  else if(action==='solo-catalog'){const el=document.getElementById('solo-games');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -960,14 +1322,16 @@ async function handleAction(event){const b=event.target.closest('[data-act]');if
  else if(action==='guided-next'){guidedNext()}
  else if(action==='guided-retry'){guidedRetry()}
  else if(action==='challenge'){const target=state.assignedGame||game||state.game;if(!Object.hasOwn(games,target))return;leaveRoom();state.game=target;state.mode='challenge';setRoute(guidanceRoute(target));render();scrollTop()}
- else if(action==='read-aloud'){readAloud()}
+ else if(action==='read-aloud'){readAloud(b.dataset.readSection||'question')}
  else if(action==='solo'){newSolo(game)}
  else if(action==='solo-level'){if(Object.hasOwn(LEVELS,b.dataset.level)){state.soloLevel=b.dataset.level;render()}}
  else if(action==='player-level'){await setPlayerLevel(b.dataset.level)}
  else if(action==='choose'){let i=Number(b.dataset.choice);if(state.mode==='solo'&&!state.solo.revealed)state.solo.selected=i;else if(state.mode==='player'&&state.room?.status==='playing'&&secondsRemaining(state.room)>0&&!state.room?.answers?.[state.room.roundKey]?.[fb.uid])state.localChoice=i;render()}
  else if(action==='submit-solo'){const s=state.solo;if(!s||s.selected===null||s.revealed)return;const q=getQuestion(state.game,s.ids[s.index],s.level);s.score+=soloPoints(q,s.selected);s.vault+=soloSave(q,s.selected);if(s.selected===q.correct)s.correct++;s.revealed=true;playAnswerSound(s.selected===q.correct);render()}
  else if(action==='next-solo'){if(state.mode!=='solo'||!state.solo?.revealed)return;state.solo.index++;state.solo.selected=null;state.solo.revealed=false;render();scrollTop()}
- else if(action==='create'){if(!state.playerOnly)await createRoom(game)}
+ else if(action==='host-setup'){if(!state.playerOnly&&Object.hasOwn(games,game)){state.game=game;state.mode='host-setup';render();scrollTop()}}
+ else if(action==='create'){if(!state.playerOnly)await createRoom(game,b.dataset.playMode||'challenge')}
+ else if(action==='live-guided-choice'){await liveGuidedAnswer(Number(b.dataset.choice))}
  else if(action==='host-start'){await hostUpdate('start')}
  else if(action==='host-reveal'){await hostUpdate('reveal')}
  else if(action==='host-next'){await hostUpdate('next')}
