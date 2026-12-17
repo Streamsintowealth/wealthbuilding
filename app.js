@@ -464,8 +464,10 @@ function renderChallengeIntro(){const g=games[state.game];app.innerHTML=`<div cl
    five decisions, each chapter begins with a paycheck; its remaining events
    are shuffled using the journey's seed, so a replay is the same journey. */
 const E=(kind,name,amount=0,extra=0)=>({kind,name,amount,extra});
-const GUIDED_DECKS={
- credit:[
+// Calendar is hypothetical: a simplified issuer reports on the fifth and requires payment on the 27th.
+const CREDIT_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'];
+const CREDIT_MONTH_NAMES=['January','February','March','April','May','June','July','August'];
+const LEGACY_CREDIT_DECK=[
   E('creditWant','a new television',300),E('creditPay','extra card payment',100),E('creditNeed','groceries',100),E('payday','paycheck',225,100),E('creditWant','a phone upgrade',200),
   E('payday','paycheck',450,150),E('creditNeed','required bus pass',65),E('creditWant','designer sneakers',125),E('creditPay','extra card payment',110),E('creditNeed','unexpected tire replacement',150),
   E('payday','paycheck',420,125),E('creditWant','a game console',240),E('creditNeed','electric bill',90),E('creditPay','extra card payment',120),E('creditWant','a new watch',80),
@@ -474,7 +476,25 @@ const GUIDED_DECKS={
   E('payday','paycheck',500,175),E('creditNeed','home internet bill',85),E('creditWant','an unplanned weekend trip',220),E('creditPay','extra card payment',200),E('creditNeed','a broken work shoe replacement',85),
   E('payday','paycheck',440,125),E('creditWant','a luxury jacket',180),E('creditNeed','a plumbing repair',140),E('recover','outstanding bills',125),E('creditPay','extra card payment',125),
   E('payday','paycheck',520,200),E('creditWant','an expensive speaker',145),E('creditNeed','your monthly transport pass',95),E('creditPay','extra card payment',225),E('creditWant','an optional furniture upgrade',180)
- ],
+ ];
+function creditCalendarDeck(){
+ const cases=[
+  ['creditWant','a new television',300,250,225,100],
+  ['creditNeed','groceries and a bus pass',145,175,360,125],
+  ['creditWant','designer sneakers',180,300,390,125],
+  ['creditNeed','a necessary car repair',380,200,420,125],
+  ['creditWant','a phone upgrade',260,250,440,150],
+  ['creditNeed','an essential utility bill',185,180,460,150],
+  ['creditWant','a weekend getaway',340,350,480,150],
+  ['creditNeed','an urgent household repair',425,250,520,175]
+ ];
+ return cases.flatMap(([kind,name,amount,reserve,pay,extra],i)=>{
+  const month=i+1,dated=(event,day)=>({...event,creditMonth:month,creditDay:day,creditReserve:reserve});
+  return [dated(E(kind,name,amount),1),dated(E('creditEarly','before closing'),4),dated(E('creditClose','statement closes'),5),dated(E('payday','paycheck',pay,extra),18),dated(E('creditDue','payment due'),27)];
+ });
+}
+const GUIDED_DECKS={
+ credit:creditCalendarDeck(),
  pause:[
   E('pauseWant','sneakers after a stressful day',40),E('pauseWant','a sale item you never planned to buy',30),E('pauseNeed','a required bus pass for work',20),E('payday','paycheck',120,25),E('pauseSave','future goals',20),
   E('payday','paycheck',250,50),E('pauseWant','a takeout delivery when dinner is ready',35),E('pauseWant','a flash-sale jacket',75),E('pauseNeed','basic groceries',60),E('pauseSave','a future trip',40),
@@ -513,13 +533,13 @@ const GUIDED_START={
  emergency:{cash:500,savings:200,card:0,owed:0,needs:0,wants:0,limit:0,target:500,place:''},
  budget:{cash:1000,savings:0,card:0,owed:0,needs:0,wants:0,limit:0,target:0,place:''}
 };
-const GUIDED_HABIT={credit:'Borrow only what you can afford to repay.',pause:'Pause before optional spending; handle essentials when needed.',emergency:'Build a separate, accessible reserve for surprises.',budget:'Give essential bills, savings and everyday spending a place in your plan.'};
+const GUIDED_HABIT={credit:'Pay on time, keep reported utilization low, and avoid interest when possible.',pause:'Pause before optional spending; handle essentials when needed.',emergency:'Build a separate, accessible reserve for surprises.',budget:'Give essential bills, savings and everyday spending a place in your plan.'};
 const GUIDED_TITLE={credit:'Watch your credit change',pause:'Pause before spending',emergency:'Build a safety net',budget:'Give your paycheck a plan'};
 const HABITS={
  credit:'Using credit responsibly',pause:'Pausing before optional purchases',bills:'Covering necessary expenses',payoff:'Reducing debt and unpaid bills',save:'Setting aside savings',protect:'Protecting an emergency fund',plan:'Planning where money goes'
 };
 function guidedDeck(game,seed){
- const deck=GUIDED_DECKS[game];let x=seed>>>0;
+ const deck=GUIDED_DECKS[game];if(game==='credit')return deck.slice();let x=seed>>>0;
  const rnd=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};
  const out=deck.slice(0,5);
  for(let i=5;i<deck.length;i+=5){out.push(deck[i]);const group=deck.slice(i+1,i+5);for(let j=group.length-1;j>0;j--){const t=Math.floor(rnd()*(j+1));[group[j],group[t]]=[group[t],group[j]]}out.push(...group)}
@@ -633,7 +653,111 @@ const EVENT_LABELS={
  creditPay:['💳','Credit payment','plan'],recover:['↗','Getting back on track','plan'],pauseSave:['🌱','Savings opportunity','save'],emergencySave:['🌱','Savings opportunity','save'],planSavings:['🌱','Savings opportunity','save'],
  account:['🛡','Protect your savings','save'],shock:['⚠','Unexpected expense','bill'],payday:['💵','Payday','save'],planNeeds:['🗂','Budget planning','plan'],planWants:['🗂','Budget planning','plan']
 };
+// Calendar fields intentionally stay separate from the actual money ledger.
+const CREDIT_CLOCK_START={creditCalendarActive:true,creditMonth:1,creditDay:1,creditStatementMonth:0,creditReported:-1,creditPreviousReported:-1,creditStatement:0,creditRemaining:0,creditMin:0,creditMinRemaining:0,creditDueRecorded:0,creditOnTime:0,creditCycles:0,creditStreak:0,creditFull:0,creditMissed:0,creditCarry:0,creditDueStatus:'not-issued',creditJoinedMonth:1};
+function creditDate(month,day,long=false){return (long?CREDIT_MONTH_NAMES:CREDIT_MONTHS)[Math.max(0,Math.min(7,(month||1)-1))]+' '+day}
+function creditUtil(balance,limit){return Math.round(balance/limit*1000)/10}
+function creditTarget(m){return Math.floor(m.limit*.10)}
+function creditTargetPayment(m){return Math.max(0,m.card-creditTarget(m))}
+function prepareCreditEvent(model,event){
+ if(!event?.creditMonth)return model;
+ const m={...CREDIT_CLOCK_START,...model};
+ if(!model.creditCalendarActive)m.creditJoinedMonth=event.creditMonth;
+ m.creditCalendarActive=true;m.creditMonth=event.creditMonth;m.creditDay=event.creditDay;
+ // A snapshot is taken exactly once on closing day. For a late arrival after closing,
+ // the player's starting balance becomes that month's illustrative opening statement.
+ if(event.creditDay>=5&&m.creditStatementMonth!==event.creditMonth){
+  m.creditStatementMonth=event.creditMonth;
+  m.creditPreviousReported=m.creditReported;m.creditReported=m.card;m.creditStatement=m.card;m.creditRemaining=m.card;
+  m.creditMin=Math.min(m.card,Math.max(25,Math.ceil(m.card*.03)));
+  m.creditMinRemaining=m.creditMin;m.creditDueStatus=m.card>0?'pending':'no-bill';
+ }
+ return m;
+}
+function creditUpdateOutcome(before,event,outcome){
+ if(!event?.creditMonth)return outcome;
+ const m={...before,...outcome.model};
+ const payment=Math.max(0,before.card-m.card);
+ if(payment>0){
+  // In this simple simulator all payments are credited toward the remaining statement first.
+  m.creditRemaining=Math.max(0,before.creditRemaining-payment);
+  m.creditMinRemaining=Math.max(0,before.creditMinRemaining-payment);
+ }
+ let why=outcome.why;
+ if(payment>0&&event.creditDay>5&&m.creditStatementMonth===event.creditMonth&&m.creditReported>=0)why+=' The last reported balance remains '+money(m.creditReported)+' until the next reporting date.';
+ if(event.kind==='creditDue'&&m.creditDueRecorded!==event.creditMonth){
+  m.creditDueRecorded=event.creditMonth;
+  if(m.creditStatement>0){
+   m.creditCycles++;
+   if(m.creditMinRemaining===0){
+    m.creditOnTime++;m.creditStreak++;
+    if(m.creditRemaining===0){m.creditFull++;m.creditDueStatus='full';why+=' Your statement was paid in full on time.'}
+    else {m.creditCarry++;m.creditDueStatus='minimum';why+=' You met the minimum on time. The remaining statement balance may cost interest.'}
+   }else {
+    m.creditMissed++;m.creditStreak=0;m.creditCarry++;m.creditDueStatus='missed';
+    why+=' The minimum was not met by the deadline. Late fees and interest may apply.';
+   }
+  }else {m.creditDueStatus='no-bill';why+=' No statement payment was required this month.'}
+ }
+ return {...outcome,model:m,why};
+}
+function creditCalendarChoices(event,model){
+ const m=prepareCreditEvent(model,event),month=event.creditMonth,reserve=event.creditReserve||0;
+ const close=creditDate(month,5),due=creditDate(month,27),target=creditTarget(m),need=creditTargetPayment(m);
+ const options=[],used=new Set();
+ const add=(label,good,model,why,habit='credit')=>{if(options.length<4)options.push(choice(label,good,model,why,habit))};
+ const keep=()=>({...m});
+ const pay=(amount,label,why,good=true)=>{
+  const n=Math.min(Math.max(0,amount),m.cash,m.card);
+  if(!n||used.has(n)||options.length>=4)return false;
+  used.add(n);const r=settleBalance(m,n,'card');
+  add(label(n),good,r.model,why(n),'payoff');return true;
+ };
+ const cashSafe=Math.max(0,m.cash-reserve),maxPay=Math.min(m.cash,m.card);
+ let prompt='',question='';
+ if(event.kind==='creditEarly'){
+  prompt='Your statement closes '+close+'. You owe '+money(m.card)+'. Aim to keep '+money(reserve)+' available for upcoming essentials.';
+  question='What payment, if any, will you make before your statement closes?';
+  if(need>0)pay(need,n=>'Pay '+money(n)+(n>=need?' to reach 10%':' toward the 10% target'),n=>(n>=need?'You reduced your current balance to '+money(m.card-n)+' before closing day. If nothing changes, reported utilization will be 10% or lower.':'Your balance fell, but you still need '+money(need-n)+' to reach the target.')+(n>cashSafe?' This leaves less than your planned cushion for essential bills.':' You protected your planned cash cushion.'),Math.min(need,maxPay)<=cashSafe);
+  pay(maxPay,n=>'Pay '+money(n)+(n===m.card?' to clear the card':' (as much as I can)'),n=>n<=cashSafe?'Your card balance fell, and you kept money for essentials.':'Your card balance fell, but you may have too little cash left for essential expenses.',maxPay<=cashSafe);
+  pay(cashSafe,n=>'Pay '+money(n)+' and keep '+money(m.cash-n)+' for bills',n=>'You made progress while keeping a cash cushion. The 10% goal is not worth missing essential bills.',true);
+  add('Wait and plan a payment by '+due,need===0||cashSafe===0,keep(),need===0?'Your current utilization is already at or below the practice target. Remember the due date.':'Waiting preserves cash, but the higher balance may be reported on '+close+'. A low target is helpful, not a reason to skip essentials.');
+ }else if(event.kind==='creditClose'){
+  prompt='Your statement closed today. The reported balance is '+money(m.creditReported)+' ('+creditUtil(m.creditReported,m.limit)+'%). The bill is due '+due+'.';
+  question='How will you prepare to pay this statement?';
+  if(m.creditRemaining>0)pay(m.creditRemaining,n=>'Pay '+money(n)+(n===m.creditRemaining?' to cover the statement now':' toward the statement now'),n=>'You reduced the statement amount still owed. Your reported balance stays the same until the next reporting date.'+(n>cashSafe?' Make sure there is enough cash left for essentials.':''),Math.min(m.creditRemaining,maxPay)<=cashSafe);
+  if(m.creditMinRemaining>0)pay(m.creditMinRemaining,n=>'Pay '+money(n)+(n>=m.creditMinRemaining?' toward the required minimum':' as a partial payment'),n=>'You made a payment toward the bill. Paying only the minimum does not necessarily avoid interest.',Math.min(m.creditMinRemaining,maxPay)>=m.creditMinRemaining);
+  add('Check my bill and plan to pay by '+due,true,keep(),'You have until '+due+' to meet your minimum, and ideally pay the full statement when possible. Today’s reported balance is already recorded.');
+  if(options.length<4){const b=cardCharge(m,40);add('Charge another $40 for an optional purchase',false,b.model,b.why+' New charges do not change the statement that already closed. They increase the current balance.')}
+ }else if(event.kind==='creditDue'){
+  prompt='Payment is due today, '+due+'. Remaining statement balance: '+money(m.creditRemaining)+'. Minimum still due: '+money(m.creditMinRemaining)+'.';
+  question='How will you handle today’s credit card payment?';
+  if(m.creditRemaining>0)pay(m.creditRemaining,n=>'Pay '+money(n)+(n===m.creditRemaining?' (remaining statement)':' toward the statement'),n=>n===m.creditRemaining?'You covered the rest of the statement. With an applicable grace period, paying in full on time generally avoids purchase interest.':'You paid what was available. Check the remaining minimum and balance.',Math.min(m.creditRemaining,maxPay)>=m.creditMinRemaining);
+  if(m.creditMinRemaining>0)pay(m.creditMinRemaining,n=>'Pay '+money(n)+(n===m.creditMinRemaining?' (required minimum)':' toward the minimum'),n=>'Paying at least the minimum on time protects your payment record, but any remaining balance may incur interest.',Math.min(m.creditMinRemaining,maxPay)>=m.creditMinRemaining);
+  if(m.savings>0&&m.creditRemaining>m.cash&&options.length<3){
+   const n=Math.min(m.savings,m.creditRemaining-m.cash);
+   const amount=Math.min(m.creditRemaining,m.cash+n);
+   if(amount>0&&!used.has(amount)){used.add(amount);const transfer=fundMove(m,'savings','cash',n),r=settleBalance(transfer.model,amount,'card');add('Use available cash and '+money(n)+' from savings',amount>=m.creditMinRemaining,r.model,'You used savings to help cover your bill. Rebuild your savings when you can.','payoff')}
+  }
+  if(m.creditRemaining===0&&m.card>0)pay(maxPay,n=>'Pay '+money(n)+' toward newer charges',n=>'Your last statement was already paid. Reducing newer charges can help the next reported balance.',true);
+  add(m.creditMinRemaining?'Keep the cash and miss the minimum':'Keep cash; required payment already covered',m.creditMinRemaining===0,keep(),m.creditMinRemaining?'The required amount is still unpaid. If you cannot pay, ask your issuer about assistance before the deadline.':'No further minimum payment is required today. If a statement balance remains, interest may apply.');
+ }
+ // Meaningful non-payment choices for low cash or already-paid accounts.
+ if(options.length<3){
+  const r=fundMove(m,'cash','savings',Math.min(25,m.cash));
+  if(r.amount>0)add('Set aside '+money(r.amount)+' for future bills',event.kind!=='creditDue'||m.creditMinRemaining===0,r.model,'You moved money into savings, not toward your credit card. A savings transfer does not satisfy a card payment.','save');
+  else add('Review my next paycheck and contact the issuer if needed',event.kind!=='creditDue'||m.creditMinRemaining===0,keep(),'A plan helps when cash is limited, but contacting the issuer alone does not make a payment.');
+ }
+ if(options.length<3){
+  const b=cardCharge(m,25);add('Put a $25 optional purchase on the card',false,b.model,b.why+' Protect your existing payment plan first.');
+ }
+ return {prompt,question,options:options.map(o=>creditUpdateOutcome(m,event,o))};
+}
 function guidedScene(game,event,m){
+ if(game==='credit'&&event.creditMonth){
+  m=prepareCreditEvent(m,event);
+  if(['creditEarly','creditClose','creditDue'].includes(event.kind))return creditCalendarChoices(event,m);
+ }
  const scene=guidedSceneBase(game,event,m),{kind,amount:a,extra}=event;
  const add=(label,good,model,why,habit)=>scene.options.push(choice(label,good,model,why,habit));
  const keep=()=>({...m});
@@ -700,16 +824,17 @@ function guidedScene(game,event,m){
    add('Start with '+money(r.amount)+(m.owed?' toward unpaid bills':' in savings'),true,r.model,'A smaller step still moves you toward your goal.','payoff');
   }else add('Write down a goal for the next payday',true,keep(),'A plan helps you decide what to prioritize when more money arrives.','plan');
  }
- return {...scene,question:GUIDED_QUESTIONS[kind]};
+ return {...scene,question:GUIDED_QUESTIONS[kind],options:event.creditMonth?scene.options.map(o=>creditUpdateOutcome(m,event,o)):scene.options};
 }
 function guidedEventBadge(event){
- const [icon,label,color]=EVENT_LABELS[event.kind];
- return `<div class="sim-event sim-event-${color}"><span aria-hidden="true">${icon}</span> ${safe(label)}</div>`;
+ const [icon,label,color]=({creditEarly:['📆','Before statement closes','plan'],creditClose:['📋','Statement closing day','plan'],creditDue:['⏰','Payment due today','bill']})[event.kind]||EVENT_LABELS[event.kind];
+ return `<div class="sim-event sim-event-${color}"><span aria-hidden="true">${icon}</span> ${safe(label)}${event.creditMonth?' · '+creditDate(event.creditMonth,event.creditDay):''}</div>`;
 }
 function guidedMilestones(s,before,after){
  const seen=new Set(s.history.flatMap(h=>(h.milestones||[]).map(x=>x.id))),out=[];
  const cross=(id,condition,label)=>{if(condition&&!seen.has(id))out.push({id,label})};
  cross('card',before.card>0&&after.card===0,'Credit card paid off!');
+ if(s.game==='credit'&&after.creditCalendarActive){cross('credit-report-target',after.creditDay===5&&after.creditReported>=0&&after.creditReported<=creditTarget(after)&&(after.creditPreviousReported<0||after.creditPreviousReported>creditTarget(after)),'Reported utilization at target!');cross('credit-streak3',before.creditStreak<3&&after.creditStreak>=3,'3 on-time payments in a row!');}
  cross('owed',before.owed>0&&after.owed===0,'Unpaid bills cleared!');
  if(s.game==='emergency')cross('target',before.savings<after.target&&after.savings>=after.target,'Emergency savings goal reached!');
  else for(const goal of [100,250,500,1000])cross('save'+goal,before.savings<goal&&after.savings>=goal,money(goal)+' saved!');
@@ -720,7 +845,7 @@ function guidedMilestoneHtml(result){
  return result.milestones?.length?`<div class="sim-milestones">${result.milestones.map(x=>`<span class="sim-milestone">🏅 ${safe(x.label)}</span>`).join('')}</div>`:'';
 }
 const GUIDED_CHECKPOINTS={
- credit:['Credit is borrowed money, not extra income.','A smaller card balance leaves more credit available.','Paying debt moves money out of cash and reduces what you owe.'],
+ credit:['Pay at least the required minimum by the payment due date.','The statement closing date and payment due date are different.','Aim for low reported utilization, but always protect essential bills and pay on time.'],
  pause:['A pause can help you tell a want from a need.','Necessary spending is part of a healthy plan.','Even small decisions can protect tomorrow’s money.'],
  emergency:['Emergency savings are for necessary surprises.','After an emergency, rebuild a little at a time.','Keep emergency money separate and easy to reach.'],
  budget:['Assigning money to a bucket does not spend it.','Cover essential bills before optional wants.','A budget is a guide you can adapt when life changes.']
@@ -732,7 +857,7 @@ try{journeyBests=JSON.parse(localStorage.getItem(journeyBestKey)||'{}')||{}}catc
 function recordJourneyBest(s){
  if(s.history.length-1!==s.count)return;
  // Compare only the same game, event sequence, decision count, and time limit.
- const key=[s.game,s.count,s.minutes,...s.deck.map(e=>GUIDED_DECKS[s.game].indexOf(e))].join(':');
+ const key=[s.game==='credit'?'credit-calendar-v17':s.game,s.count,s.minutes,...s.deck.map(e=>GUIDED_DECKS[s.game].indexOf(e))].join(':');
  const n=guidedNet(s.model),prior=Object.hasOwn(journeyBests,key)&&Number.isFinite(journeyBests[key])?journeyBests[key]:null;
  s.previousBest=prior;s.personalBest=prior===null||n>prior;
  if(s.personalBest){journeyBests[key]=n;const entries=Object.entries(journeyBests).slice(-100);journeyBests=Object.fromEntries(entries);try{localStorage.setItem(journeyBestKey,JSON.stringify(journeyBests))}catch{}}
@@ -746,7 +871,7 @@ function journeyBestText(s){
 
 function guidanceRoute(game){return state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?'?play=solo&game='+encodeURIComponent(game):'?game='+encodeURIComponent(game)}
 function guidedSetup(){
- return `<div class="guided-setup"><label for="guided-count">Decisions<select id="guided-count" data-setting="guided-count">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${state.guidedCount===n?'selected':''}>${n} decisions</option>`).join('')}</select></label><label for="guided-minutes">Total play time<select id="guided-minutes" data-setting="guided-minutes">${GUIDED_TIMES.map(n=>`<option value="${n}" ${state.guidedMinutes===n?'selected':''}>${n?n+' minutes':'Untimed'}</option>`).join('')}</select></label></div>`;
+ return `${state.game==='credit'?'<p class="guided-foot" style="margin:0 0 10px">Every five decisions represents one practice month.</p>':''}<div class="guided-setup"><label for="guided-count">Decisions<select id="guided-count" data-setting="guided-count">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${state.guidedCount===n?'selected':''}>${n} decisions</option>`).join('')}</select></label><label for="guided-minutes">Total play time<select id="guided-minutes" data-setting="guided-minutes">${GUIDED_TIMES.map(n=>`<option value="${n}" ${state.guidedMinutes===n?'selected':''}>${n?n+' minutes':'Untimed'}</option>`).join('')}</select></label></div>`;
 }
 function startGuided(game,replay=false){
  game=state.assignedGame||game;if(!Object.hasOwn(GUIDED_START,game))return;
@@ -754,9 +879,9 @@ function startGuided(game,replay=false){
  const count=repeat?last.count:GUIDED_COUNTS.includes(state.guidedCount)?state.guidedCount:5;
  const minutes=repeat?last.minutes:GUIDED_TIMES.includes(state.guidedMinutes)?state.guidedMinutes:0;
  const seed=repeat?last.seed:(Math.floor(Math.random()*4294967296)>>>0);
- const model={...GUIDED_START[game]},start=guidedNet(model);
+ const deck=guidedDeck(game,seed).slice(0,count),model=prepareCreditEvent({...GUIDED_START[game]},deck[0]),start=guidedNet(model);
  stopAllAudio();leaveRoom();state.mode='guided';state.game=game;
- state.guided={game,index:0,count,minutes,seed,deck:guidedDeck(game,seed).slice(0,count),model,start,result:null,before:null,animateFrom:null,history:[{value:start}],startedAt:Date.now(),deadline:minutes?Date.now()+minutes*60000:0,finished:false,expired:false};
+ state.guided={game,index:0,count,minutes,seed,deck,model,start,result:null,before:null,animateFrom:null,history:[{value:start}],startedAt:Date.now(),deadline:minutes?Date.now()+minutes*60000:0,finished:false,expired:false};
  setRoute(guidanceRoute(game));render();scrollTop();focusGuided();
 }
 function guidedSeconds(s){return s.deadline?Math.max(0,Math.ceil((s.deadline-Date.now())/1000)):null}
@@ -789,7 +914,7 @@ function guidedRetry(){
 function guidedNext(){
  const s=state.guided;if(guidedExpired()||!s.result)return;
  stopAllAudio();s.index++;s.result=null;s.before=null;s.animateFrom=null;
- if(s.index>=s.count){finishGuided(false);return}render();scrollTop();focusGuided();
+ if(s.index>=s.count){finishGuided(false);return}s.model=prepareCreditEvent(s.model,s.deck[s.index]);render();scrollTop();focusGuided();
 }
 function focusGuided(result=false){
  const target=app.querySelector?.(result?'#guided-result':'#guided-heading');try{target?.focus({preventScroll:true})}catch{}
@@ -846,13 +971,38 @@ function guidedSegments(game,m){
 function accountCard(icon,label,n,old,caption,color='cash',extra=''){
  return `<div class="sim-account sim-account-${color}"><div class="sim-account-title"><span aria-hidden="true">${icon}</span><span>${safe(label)}</span></div><strong class="sim-account-value">${simAmount(n,old??n)}</strong><span class="sim-account-caption">${safe(caption)}</span>${extra}</div>`;
 }
+function creditCalendarHtml(m,from=null){
+ if(!m.creditCalendarActive)return '';
+ const month=m.creditMonth,day=m.creditDay,isIssued=m.creditStatementMonth===month,recorded=m.creditDueRecorded===month;
+ const report=m.creditReported>=0?creditUtil(m.creditReported,m.limit)+'%':'Not yet reported';
+ const dueLabel=recorded?({full:'Paid in full on time',minimum:'Minimum paid on time',missed:'Minimum missed','no-bill':'No payment required'})[m.creditDueStatus]:isIssued?'Pay by this date':'New bill not issued yet';
+ const dueStyle=recorded&&m.creditDueStatus==='missed'?'cc-warn':recorded?'cc-ok':'';
+ const targetText=creditTargetPayment(m)>0?'Pay '+money(creditTargetPayment(m))+' to reach 10% if affordable.':'At or below your 10% practice target.';
+ const age=month-(m.creditJoinedMonth||1)+1;
+ return `<section class="cc-calendar" aria-label="Credit calendar and payment history">
+ <div class="cc-today"><span>📅 <b>Game date: ${creditDate(month,day,true)}</b></span><span>Month ${month}</span></div>
+ <div class="cc-dates"><div class="cc-date ${day===4?'cc-soon':''}"><span>Statement closes</span><b>${creditDate(month,5)}</b><small>${isIssued?'✓ Balance reported':'Lower the balance before closing'}</small></div><div class="cc-date ${dueStyle} ${day===27&&!recorded?'cc-soon':''}"><span>Payment due</span><b>${creditDate(month,27)}</b><small>${safe(dueLabel||'Payment recorded')}</small></div></div>
+ <div class="cc-util"><div><span>Current credit used</span><b>${creditUtil(m.card,m.limit)}%</b></div><div><span>Last reported credit used</span><b>${safe(report)}</b></div></div>
+ <div class="cc-meter" role="img" aria-label="${creditUtil(m.card,m.limit)} percent current utilization; goal ten percent"><span class="${m.card<=creditTarget(m)?'cc-low':'cc-high'} ${from&&from.card!==m.card?'cc-animate':''}" style="width:${Math.min(100,creditUtil(m.card,m.limit))}%;--cc-start:${Math.min(100,creditUtil(from?.card??m.card,m.limit))}%;--cc-end:${Math.min(100,creditUtil(m.card,m.limit))}%"></span><i style="left:10%" title="10% practice target"></i></div>
+ <p class="cc-target">${safe(targetText)}</p>
+ <div class="cc-bill"><div class="cc-bill-head"><b>${isIssued?'This month’s statement':m.creditStatementMonth?'Previous statement':'Statement balance'}</b><span>${m.creditStatementMonth?money(m.creditStatement):'Not issued'}</span></div>${m.creditStatementMonth?`<div><span>Statement amount left</span><b>${simAmount(m.creditRemaining,from?.creditRemaining??m.creditRemaining)}</b></div><div><span>Minimum still due</span><b>${simAmount(m.creditMinRemaining,from?.creditMinRemaining??m.creditMinRemaining)}</b></div>`:''}</div>
+ <div class="cc-history"><div><span>On-time payments</span><b>${m.creditOnTime} of ${m.creditCycles}</b></div><div><span>On-time streak</span><b>${m.creditStreak} ${m.creditStreak===1?'bill':'bills'}</b></div><div><span>Practice account age</span><b>${age} ${age===1?'month':'months'}</b></div><div><span>Paid in full</span><b>${m.creditFull} ${m.creditFull===1?'bill':'bills'}</b></div></div>
+ <details class="cc-help"><summary>What do these dates mean?</summary><p>In this game, your balance is reported when your statement closes. In real life, reporting dates vary. Aim for low utilization, but always meet your minimum by the due date and pay the statement in full when affordable. A grace period may let you avoid purchase interest. The minimum shown is a practice amount; real card minimums vary. Fees, APR and actual credit scores are not simulated. Months with no payment due do not count toward the payment record.</p></details>
+ </section>`;
+}
+function creditCalendarNarration(m){
+ if(!m.creditCalendarActive)return '';
+ const isIssued=m.creditStatementMonth===m.creditMonth;
+ const age=m.creditMonth-(m.creditJoinedMonth||1)+1;
+ return ' Today is '+creditDate(m.creditMonth,m.creditDay,true)+'. Statement closes '+creditDate(m.creditMonth,5,true)+'. Payment due '+creditDate(m.creditMonth,27,true)+'. Current utilization '+creditUtil(m.card,m.limit)+' percent. Last reported utilization '+(m.creditReported<0?'not reported yet':creditUtil(m.creditReported,m.limit)+' percent')+'. '+(creditTargetPayment(m)>0?'Pay '+money(creditTargetPayment(m))+' to reach the ten percent practice target if affordable.':'At or below the ten percent practice target.')+' '+(m.creditStatementMonth?(isIssued?'This month’s':'Previous')+' statement balance '+money(m.creditStatement)+'. Remaining statement '+money(m.creditRemaining)+'. Minimum still due '+money(m.creditMinRemaining)+'. ':'Statement not yet issued. ')+' On-time payments '+m.creditOnTime+' of '+m.creditCycles+'. Streak '+m.creditStreak+' on-time bills. Practice account age '+age+' months. Paid in full '+m.creditFull+' bills.';
+}
 function guidedVisual(game,s,from=null){
  const m=s.model;
  let headline='',cards='',foot='';
  const cash=accountCard('💵','Spending account',m.cash,from?.cash,'Money you can spend','cash');
  const savings=accountCard('🌱','Savings account',m.savings,from?.savings,'Money set aside','save');
  if(game==='credit'){
-  headline='Credit used: '+Math.round(m.card/m.limit*100)+'%';
+  headline='Credit used: '+creditUtil(m.card,m.limit)+'%';
   cards=cash+savings+accountCard('💳','Credit card account',m.card,from?.card,'Balance owed · borrowed money','credit',`<div class="sim-credit-details"><span>Available credit <b>${simAmount(m.limit-m.card,from?from.limit-from.card:m.limit-m.card)}</b></span><span>Credit limit <b>${money(m.limit)}</b></span></div>`);
   foot='Available credit is not your money. It is how much more you can borrow.';
  }else if(game==='emergency'){
@@ -867,7 +1017,7 @@ function guidedVisual(game,s,from=null){
   headline='Your spending and savings';
   cards=cash+savings;
  }
- return guidedNetMeter(s,from)+`<div class="guided-money sim-accounts"><h3 class="sim-account-heading">${game==='budget'?'Your budget accounts':'Your accounts'}</h3><div class="sim-account-grid">${cards}</div><div class="guided-meter-label"><strong>${safe(headline)}</strong></div>${guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null,false)}${m.owed||from?.owed?`<div class="sim-owed"><span>🧾 Unpaid bills · still owed</span><b>${simAmount(m.owed,from?.owed??m.owed)}</b></div>`:''}${foot?`<p class="guided-foot">${safe(foot)}</p>`:''}<div class="sim-read-finances">${readButton('finances')}</div></div>`;
+ return guidedNetMeter(s,from)+`<div class="guided-money sim-accounts"><h3 class="sim-account-heading">${game==='budget'?'Your budget accounts':'Your accounts'}</h3><div class="sim-account-grid">${cards}</div>${game==='credit'&&m.creditCalendarActive?'':`<div class="guided-meter-label"><strong>${safe(headline)}</strong></div>`}${game==='credit'&&m.creditCalendarActive?creditCalendarHtml(m,from):guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null,false)}${m.owed||from?.owed?`<div class="sim-owed"><span>🧾 Unpaid bills · still owed</span><b>${simAmount(m.owed,from?.owed??m.owed)}</b></div>`:''}${foot?`<p class="guided-foot">${safe(foot)}</p>`:''}<div class="sim-read-finances">${readButton('finances')}</div></div>`;
 }
 function guidedOptionOrder(index,n){return Array.from({length:n},(_,i)=>(i+index)%n)}
 function guidedSummary(s){
@@ -880,7 +1030,7 @@ function guidedSummary(s){
 }
 function guidedFinanceNarration(s=state.guided){
  if(!s)return '';const m=s.model,net=guidedNet(m),delta=net-s.start;
- return 'Money after debt: '+simMoney(net)+'. Starting money: '+simMoney(s.start)+'. '+(delta===0?'At your starting amount. ':money(Math.abs(delta))+(delta>0?' more':' less')+' than you started with. ')+money(m.owed)+' in unpaid bills. '+(s.game==='credit'?money(m.card)+' borrowed on a '+money(m.limit)+' limit. '+Math.round(m.card/m.limit*100)+' percent of credit used. '+money(m.limit-m.card)+' available credit, which is borrowed money, not cash. Spending account: '+money(m.cash)+'. Savings account: '+money(m.savings)+'.':s.game==='emergency'?money(m.cash)+ ' in the spending account. '+money(m.savings)+' in the emergency savings account toward '+money(m.target)+'.'+(m.place?' Kept in '+m.place+'.':''):s.game==='budget'?money(m.needs)+' planned for needs, '+money(m.wants)+' for wants, '+money(m.savings)+' for savings, and '+money(m.cash)+' unassigned.':money(m.cash)+' in your spending account and '+money(m.savings)+' in your savings account.')+' '+(s.history.length-1)+' of '+s.count+' decisions completed.';
+ return 'Money after debt: '+simMoney(net)+'. Starting money: '+simMoney(s.start)+'. '+(delta===0?'At your starting amount. ':money(Math.abs(delta))+(delta>0?' more':' less')+' than you started with. ')+money(m.owed)+' in unpaid bills. '+(s.game==='credit'?money(m.card)+' borrowed on a '+money(m.limit)+' limit. '+Math.round(m.card/m.limit*100)+' percent of credit used. '+money(m.limit-m.card)+' available credit, which is borrowed money, not cash. Spending account: '+money(m.cash)+'. Savings account: '+money(m.savings)+'.':s.game==='emergency'?money(m.cash)+ ' in the spending account. '+money(m.savings)+' in the emergency savings account toward '+money(m.target)+'.'+(m.place?' Kept in '+m.place+'.':''):s.game==='budget'?money(m.needs)+' planned for needs, '+money(m.wants)+' for wants, '+money(m.savings)+' for savings, and '+money(m.cash)+' unassigned.':money(m.cash)+' in your spending account and '+money(m.savings)+' in your savings account.')+(s.game==='credit'?creditCalendarNarration(m):'')+' '+(s.history.length-1)+' of '+s.count+' decisions completed.';
 }
 function guidedQuestionNarration(){
  const s=state.guided;if(!s)return '';
@@ -1011,13 +1161,14 @@ const LIVE_GUIDED_TIMERS=[0,15,20,30,45,60,90];
 function liveGuidedIds(game,count,seed=(Math.random()*4294967296)>>>0){
  return guidedDeck(game,seed).slice(0,count).map(e=>GUIDED_DECKS[game].indexOf(e));
 }
-function liveGuidedEvent(r){return GUIDED_DECKS[r.game]?.[r.questionIds?.[r.questionIndex]]}
+function liveGuidedEvent(r){const deck=r.game==='credit'&&!r.creditCalendar?LEGACY_CREDIT_DECK:GUIDED_DECKS[r.game];return deck?.[r.questionIds?.[r.questionIndex]]}
 function liveGuidedModel(r,p){return {...GUIDED_START[r.game],...(p?.model||{})}}
 function liveGuidedEligible(r,p){
  // A player who joins during a reveal or after the countdown joins the next decision.
  return Number(p.joinedAt||0)<=Number(r.startedAt||0)+(r.timerSeconds===0?Number.MAX_SAFE_INTEGER:Number(r.timerSeconds||30)*1000);
 }
 function liveGuidedMissed(m,event){
+ if(event.creditMonth){const base=prepareCreditEvent(m,event);return creditUpdateOutcome(base,event,liveGuidedMissed(base,{...event,creditMonth:0}))}
  const model={...m};
  if(event.kind==='payday'){
   model.cash+=event.amount;
@@ -1043,7 +1194,7 @@ function liveGuidedLeaderboard(r,own=null){
 }
 function liveGuidedView(r,p){
  if(!p||!liveGuidedEvent(r))return null;
- const event=liveGuidedEvent(r),base=liveGuidedModel(r,p);
+ const event=liveGuidedEvent(r),stored=liveGuidedModel(r,p),base=r.status==='playing'?prepareCreditEvent(stored,event):stored;
  const key=r.roundKey,afterReveal=r.status==='reveal'&&p.lastResult?.key===key;
  const before=afterReveal?{...GUIDED_START[r.game],...p.lastResult.before}:base;
  const scene=guidedScene(r.game,event,before);
@@ -1061,7 +1212,7 @@ function liveGuidedNarration(section){
  const r=state.room,p=r?.players?.[fb.uid];if(!p)return '';
  const v=liveGuidedView(r,p);
  if(section==='finances'){
-  const start=guidedNet(GUIDED_START[r.game]),m=v?.model||liveGuidedModel(r,p);
+  const start=guidedNet(GUIDED_START[r.game]),m=r.status==='lobby'?prepareCreditEvent(liveGuidedModel(r,p),liveGuidedEvent(r)):v?.model||liveGuidedModel(r,p);
   return guidedFinanceNarration({game:r.game,model:m,start,count:roundCount(r),history:[{value:start},...Array.from({length:p.guidedRounds||0},()=>({value:guidedNet(m)}))]});
  }
  if(r.status==='complete')return 'You made '+(p.guidedHelpful||0)+' helpful choices across '+(p.guidedRounds||0)+' rounds. '+GUIDED_HABIT[r.game];
@@ -1083,19 +1234,23 @@ function renderGuidedHost(r){
   const winner=liveGuidedRank(r).find(p=>p.rounds);
   body=`<div class="finish"><div class="emoji">🏆</div><h2>${winner?safe(winner.name)+' leads the money habits challenge!':'Journey complete!'}</h2><p>Celebrate the decisions that helped build financial confidence.</p></div>${liveGuidedLeaderboard(r)}<div class="button-row"><button class="btn btn-primary" data-act="host-rematch">Play again with this group</button><button class="btn btn-ghost" data-act="export">Download results (CSV)</button></div>`;
  }else if(event){
-  const scene=guidedScene(r.game,event,GUIDED_START[r.game]);
+  const scene=guidedScene(r.game,event,prepareCreditEvent(GUIDED_START[r.game],event));
+  if(event.kind==='creditEarly')scene.prompt='The statement closes '+creditDate(event.creditMonth,5)+'. Players decide whether to pay early or protect cash for upcoming bills.';
+  if(event.kind==='creditClose')scene.prompt='The credit card statement has closed. Each player’s reported utilization and statement bill are now recorded.';
+  if(event.kind==='creditDue')scene.prompt='Today is the payment due date. Players decide how much of their statement to pay.';
   if(event.kind==='creditPay')scene.prompt='There may be room in your spending account for an extra credit card payment.';
   if(event.kind==='budgetWant')scene.prompt='You want '+event.name+' for '+money(event.amount)+'. Check the money in your wants bucket.';
   if(event.kind==='recover')scene.prompt='Review your unpaid bills and available money. You have a chance to catch up or save.';
   const showing=r.status==='reveal';
-  body=`<div class="live-grid sim-host-live"><div><div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">${answerCount} / ${players.length} answered</span></div></div><div class="sim-host-question">${guidedEventBadge(event)}<p class="guided-scenario">${safe(scene.prompt)}</p><h3>${safe(scene.question)}</h3><p class="footnote">Players see choices based on their own account balances.</p></div>${showing?`<div class="guided-result"><strong>Discuss the money effect</strong><p>${safe(GUIDED_HABIT[r.game])}</p><p>Ask players how their accounts changed and why.</p></div>`:''}<div class="button-row"><button class="btn btn-primary btn-wide" data-act="${showing?'host-next':'host-reveal'}" ${state.hostBusy?'disabled':''}>${showing?(r.questionIndex+1===total?'Show final results →':'Next decision →'):'Reveal results & discuss →'}</button></div><p class="footnote">You control the pace. The game never advances automatically.</p><details class="sim-live-join"><summary>Show join QR · late players welcome</summary>${liveCodeCard()}</details></div><div><h3 class="compact-title">🏆 Live rankings</h3>${liveGuidedLeaderboard(r)}</div></div>`;
+  const takeaway=({creditEarly:'A payment before closing may reduce the reported balance. Keep enough cash for essentials.',creditClose:'Closing day records the balance. Paying afterward reduces current debt, not that recorded snapshot.',creditDue:'Pay at least the minimum on time. Paying the full statement can help avoid purchase interest when a grace period applies.'})[event.kind]||GUIDED_HABIT[r.game];
+  body=`<div class="live-grid sim-host-live"><div><div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">${answerCount} / ${players.length} answered</span></div></div><div class="sim-host-question">${guidedEventBadge(event)}<p class="guided-scenario">${safe(scene.prompt)}</p><h3>${safe(scene.question)}</h3><p class="footnote">Players see choices based on their own account balances.</p></div>${showing?`<div class="guided-result"><strong>Discuss the money effect</strong><p>${safe(takeaway)}</p><p>Ask players how their accounts changed and why.</p></div>`:''}<div class="button-row"><button class="btn btn-primary btn-wide" data-act="${showing?'host-next':'host-reveal'}" ${state.hostBusy?'disabled':''}>${showing?(r.questionIndex+1===total?'Show final results →':'Next decision →'):'Reveal results & discuss →'}</button></div><p class="footnote">You control the pace. The game never advances automatically.</p><details class="sim-live-join"><summary>Show join QR · late players welcome</summary>${liveCodeCard()}</details></div><div><h3 class="compact-title">🏆 Live rankings</h3>${liveGuidedLeaderboard(r)}</div></div>`;
  }else body='<p class="status error">This decision could not be loaded.</p>';
  app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">LIVE LEARN BY DOING · ROOM ${safe(state.roomCode)}</span><h2>${games[r.game].theme} ${safe(welcomeGames[r.game].title)}</h2></div><span class="pill-tag">${lobby?'LOBBY':complete?'FINISHED':'DECISION '+(r.questionIndex+1)+' / '+total}</span></div><div class="panel-body">${body}</div></section></div>`;
  if(!complete){const el=document.getElementById('qr');if(el)try{el.innerHTML=window.wealthQrSvg(joinUrl(state.roomCode))}catch{el.textContent='Use the room code to join.'}}
 }
 function renderGuidedPlayer(r,p){
  const total=roundCount(r),game=r.game,net=guidedNet(liveGuidedModel(r,p)),v=liveGuidedView(r,p);
- const blank={game,model:liveGuidedModel(r,p),start:guidedNet(GUIDED_START[game]),history:[{value:guidedNet(GUIDED_START[game])},{value:net}]};
+ const blank={game,model:r.status==='lobby'?prepareCreditEvent(liveGuidedModel(r,p),liveGuidedEvent(r)):liveGuidedModel(r,p),start:guidedNet(GUIDED_START[game]),history:[{value:guidedNet(GUIDED_START[game])},{value:net}]};
  let body='',animate=false;
  if(r.status==='lobby'){
   body=`<div class="guided-finish"><div class="guided-celebrate">🎮</div><h2>You're in, ${safe(p.name)}!</h2><p>Get familiar with your practice accounts while your host gets ready.</p></div>${guidedVisual(game,blank)}<div class="status">Waiting for the host to start</div>`;
@@ -1123,7 +1278,7 @@ async function liveGuidedAnswer(index){
  const r=state.room,code=state.roomCode,p=r?.players?.[fb.uid];
  if(!fb.ready||!isGuidedRoom(r)||!p||r.status!=='playing'||state.submitBusy||secondsRemaining(r)<=0||!liveGuidedEligible(r,p)||r.answers?.[r.roundKey]?.[fb.uid])return;
  const event=liveGuidedEvent(r);if(!event)return;
- const o=guidedScene(r.game,event,liveGuidedModel(r,p)).options[index];if(!o)return;
+ const o=guidedScene(r.game,event,prepareCreditEvent(liveGuidedModel(r,p),event)).options[index];if(!o)return;
  let failed=false;state.submitBusy=true;state.liveGuidedPending={room:code,key:r.roundKey,choice:index};playAnswerSound(o.good);render();
  try{await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${code}/answers/${r.roundKey}/${fb.uid}`),{choice:index})}
  catch(e){failed=true;if(state.mode==='player'&&state.roomCode===code&&state.room?.roundKey===r.roundKey){state.liveGuidedPending=null;state.liveVisualKey='';stopAllAudio();toast('Choice not saved: '+e.message);render()}}
@@ -1140,7 +1295,7 @@ function applyGuidedHostAction(r,action){
   const players={...(r.players||{})};
   for(const [uid,p] of Object.entries(players)){
    if(!liveGuidedEligible(r,p))continue;
-   const before=liveGuidedModel(r,p),scene=guidedScene(r.game,event,before),idx=r.answers?.[r.roundKey]?.[uid]?.choice;
+   const before=prepareCreditEvent(liveGuidedModel(r,p),event),scene=guidedScene(r.game,event,before),idx=r.answers?.[r.roundKey]?.[uid]?.choice;
    const selected=Number.isInteger(idx)&&idx>=0&&idx<scene.options.length;
    const o=selected?scene.options[idx]:liveGuidedMissed(before,event);
    const rounds=Number(p.guidedRounds||0)+1,helpful=Number(p.guidedHelpful||0)+(o.good?1:0);
@@ -1153,7 +1308,7 @@ function applyGuidedHostAction(r,action){
   const i=r.questionIndex+1;return {...r,status:'playing',questionIndex:i,roundKey:'r'+i,startedAt:fb.sdk.serverTimestamp(),revealedAt:null};
  }
  if(action==='rematch'&&r.status==='complete'){
-  return {...r,status:'lobby',questionIndex:0,roundKey:'r0',startedAt:null,revealedAt:null,questionIds:liveGuidedIds(r.game,count),answers:null,players:Object.fromEntries(Object.entries(r.players||{}).map(([uid,p])=>[uid,{name:p.name,level:p.level||'beginner',score:0,vault:0,joinedAt:p.joinedAt||Date.now()}]))};
+  return {...r,status:'lobby',questionIndex:0,roundKey:'r0',startedAt:null,revealedAt:null,questionIds:liveGuidedIds(r.game,count),creditCalendar:r.game==='credit'?1:0,answers:null,players:Object.fromEntries(Object.entries(r.players||{}).map(([uid,p])=>[uid,{name:p.name,level:p.level||'beginner',score:0,vault:0,joinedAt:p.joinedAt||Date.now()}]))};
  }
 }
 function renderJoin(){let code=(state.roomCode||'').toUpperCase();app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">Phone player entrance</span><h2>Join a Wealthbuilding room</h2></div><span style="font-size:32px">📱</span></div><div class="panel-body"><form id="join-form" class="inputs"><label for="room-code">Room code</label><input id="room-code" name="code" maxlength="6" placeholder="ABC123" autocomplete="off" value="${safe(code)}" required><label for="nick">Your game nickname</label><input id="nick" name="nick" maxlength="20" placeholder="e.g. SavingStar" autocomplete="off" value="${safe(state.joinName)}" required>${isGuidedRoom(state.room)?'<div class="status">Learn by Doing: no level selection needed.</div>':'<label>Choose your level</label>'}<div class="level-grid" ${isGuidedRoom(state.room)?'hidden':''}>${Object.entries(LEVELS).map(([val,label])=>`<label class="level-option"><input type="radio" name="level" value="${val}" ${val==='beginner'?'checked':''}><strong>${label}</strong><small>${val==='beginner'?'Easy numbers and clear questions':val==='intermediate'?'Real-life money scenarios':'More challenging decisions'}</small></label>`).join('')}</div><button class="btn btn-primary btn-wide" type="submit" ${!fb.ready?'disabled':''}>Join game →</button></form>${!fb.ready?`<div class="status ${fb.error?'error':''}">${fb.error?safe(fb.error):'This room needs Firebase connected first. Ask the host to complete setup.'}</div>`:'<p class="footnote">Join even after the host starts. Learn by Doing uses personal practice accounts; quiz rooms use your chosen level. Use a nickname, not private account details.</p>'}</div></section></div>`}
@@ -1251,7 +1406,7 @@ async function initFirebase(){if(!cloudConfigured){render();return}try{
 async function createRoom(game,playMode='challenge'){
  if(state.unsub)leaveRoom();if(!fb.ready){toast('Firebase connection is needed for live rooms.');return}
  const code=uniqueCode();const guided=playMode==='guided';try{
-  await fb.sdk.set(fb.sdk.ref(fb.db,'rooms/'+code),{hostId:fb.uid,game,status:'lobby',questionIndex:0,roundKey:'r0',playMode:guided?'guided':'challenge',timerSeconds:guided?30:DEFAULT_TIMER_SECONDS,questionCount:DEFAULT_QUESTION_COUNT,questionIds:guided?liveGuidedIds(game,DEFAULT_QUESTION_COUNT):pickedQuestions(game,DEFAULT_QUESTION_COUNT),createdAt:fb.sdk.serverTimestamp()});
+  await fb.sdk.set(fb.sdk.ref(fb.db,'rooms/'+code),{hostId:fb.uid,game,status:'lobby',questionIndex:0,roundKey:'r0',playMode:guided?'guided':'challenge',creditCalendar:guided&&game==='credit'?1:0,timerSeconds:guided?30:DEFAULT_TIMER_SECONDS,questionCount:DEFAULT_QUESTION_COUNT,questionIds:guided?liveGuidedIds(game,DEFAULT_QUESTION_COUNT):pickedQuestions(game,DEFAULT_QUESTION_COUNT),createdAt:fb.sdk.serverTimestamp()});
   setRoute('?host='+code);state.mode='host';state.game=game;updateRoomState(code);scrollTop();
  }catch(e){toast('Unable to create room: '+e.message)}
 }

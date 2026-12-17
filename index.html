@@ -205,6 +205,30 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 .sim-live-join .sim-live-code,.sim-live-rank-details .sim-live-ranking{margin-top:10px}
 .sim-live-code .room-code{font-size:clamp(34px,7vw,48px)}
 @media(max-width:380px){.sim-account{padding:9px}.sim-account-title{font-size:12px}.sim-account-caption{font-size:10px}.sim-account-value{font-size:22px}.sim-rank-row{padding:9px;gap:6px}}
+
+/* Credit journey calendar: compact, distinct dates and real account labels */
+.cc-calendar{margin:12px 0 0;display:grid;gap:9px}
+.cc-today{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#3b5c46;padding:2px 0}
+.cc-today b{font-size:15px;color:#163c27}
+.cc-dates,.cc-util,.cc-history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cc-date,.cc-util>div,.cc-history>div{border:1px solid #d9e8dd;background:#fff;border-radius:9px;padding:9px;min-width:0}
+.cc-date:first-child{border-left:4px solid #ae8336;background:#fffaf0}
+.cc-date:last-child{border-left:4px solid #407955}
+.cc-date span,.cc-util span,.cc-history span{display:block;font-size:11px;font-weight:700;color:#49634e;line-height:1.3}
+.cc-date b,.cc-util b,.cc-history b{display:block;font-size:clamp(17px,4.5vw,22px);line-height:1.1;margin:5px 0;color:#173d2a;font-variant-numeric:tabular-nums}
+.cc-date small{display:block;font-size:11px;line-height:1.35;color:#596653}
+.cc-date.cc-soon{border-color:#c7973c;box-shadow:0 0 0 1px #c7973c}
+.cc-date.cc-warn{border-left-color:#b45a37;background:#fff3e9}.cc-date.cc-ok{background:#eaf6ea}
+.cc-util b{font-size:20px}.cc-meter{position:relative;height:13px;border-radius:6px;background:#dce7de;overflow:hidden}
+.cc-meter>span{display:block;height:100%;border-radius:6px}.cc-low{background:#268457}.cc-high{background:#c38a3f}.cc-meter i{position:absolute;top:0;bottom:0;width:3px;background:#183b29;transform:translateX(-1px)}
+.cc-meter .cc-animate{animation:cc-balance-width .55s ease-out both}@keyframes cc-balance-width{from{width:var(--cc-start)}to{width:var(--cc-end)}}@media(prefers-reduced-motion:reduce){.cc-meter .cc-animate{animation:none!important}}
+.cc-target{font-weight:700;font-size:12px;color:#325e45;margin:0;line-height:1.45}
+.cc-bill{border:1px solid #d8e5d8;background:#fff;border-radius:9px;padding:8px 10px;display:grid;gap:7px;font-size:12px;color:#435f4b}
+.cc-bill>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.cc-bill-head{border-bottom:1px solid #e4ece4;padding-bottom:7px}
+.cc-bill b{color:#173d2a}.cc-history>div{padding:8px}.cc-history b{font-size:17px;margin-bottom:0}
+.cc-help{font-size:11px;color:#526b58;line-height:1.45}.cc-help summary{cursor:pointer;font-weight:750;min-height:28px;padding:3px 0}.cc-help p{margin:5px 0 0}
+@media(max-width:380px){.cc-date,.cc-util>div,.cc-history>div{padding:7px}.cc-date span,.cc-history span{font-size:10px}.cc-util b{font-size:17px}}
 </style>
 </head>
 <body>
@@ -216,6 +240,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=17"></script>
 </body>
 </html>
