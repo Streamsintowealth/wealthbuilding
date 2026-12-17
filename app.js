@@ -320,6 +320,165 @@ const config = window.WEALTHBUILDING_FIREBASE || {};
 const cloudConfigured = ['apiKey','authDomain','databaseURL','projectId','appId'].every(k=>config[k] && !config[k].includes('PASTE'));
 const fb = {sdk:null, auth:null, db:null, uid:null, ready:false, error:null, clockOffset:0};
 const state = {mode:'home', game:'credit', solo:null, soloLevel:'beginner', soloCount:10, roomCode:null, room:null, unsub:null, localChoice:null, lastQuestionKey:'', joinName:'', joining:false, submitBusy:false, hostBusy:false, lastWarnKey:'', lastTimerExpiredKey:'', hostConfigBusy:false, lastHostCommand:'',roomQrMode:'direct',playerOnly:false,assignedGame:null,guided:null,guidedCount:5,guidedMinutes:0};
+// Local language choice is intentionally NOT synchronized to Firebase.
+// Translations are applied to display strings only; choice indices, scoring,
+// account models, room state, and exports remain compatible with earlier versions.
+let wbLanguage='en';
+try{if(localStorage.getItem('wealthbuilding-language')==='es')wbLanguage='es'}catch{}
+const esDict=window.WB_ES||{},esNames=window.WB_ES_NAMES||{};
+const esNameKeys=Object.keys(esNames).sort((a,b)=>b.length-a.length);
+const esMonths={Jan:'ene',Feb:'feb',Mar:'mar',Apr:'abr',May:'may',Jun:'jun',Jul:'jul',Aug:'ago',January:'enero',February:'febrero',March:'marzo',April:'abril',June:'junio',July:'julio',August:'agosto'};
+function esDate(s){return s.replace(/\b(January|February|March|April|May|June|July|August|Jan|Feb|Mar|Apr|Jun|Jul|Aug) (\d+)\b/g,(_,m,d)=>d+' '+esMonths[m])}
+function lookupSpanish(s){
+ if(Object.hasOwn(esDict,s))return esDict[s];
+ const ds=[],ns=[];
+ let key=s.replace(/\b(?:January|February|March|April|May|June|July|August|Jan|Feb|Mar|Apr|Jun|Jul|Aug) \d+\b/g,x=>{ds.push(esDate(x));return '¶'}).replace(/[0-9]+(?:,\d{3})*(?:\.\d+)?/g,x=>{ns.push(x);return '§'});
+ let value=esDict[key],name=null;
+ if(value===undefined){
+  for(const n of esNameKeys){
+   if(!key.includes(n))continue;
+   const candidate=key.replace(n,'¤');
+   if(Object.hasOwn(esDict,candidate)){name=esNames[n];value=esDict[candidate];break}
+  }
+ }
+ if(value===undefined)return null;
+ let i=0,j=0;return value.replace(/§|¶|¤/g,x=>x==='§'?ns[i++]??'':x==='¶'?ds[j++]??'':name??'');
+}
+function translateSpanish(s,depth=0){
+ if(!s||depth>4)return s;
+ const pre=s.match(/^\s*/)[0],post=s.match(/\s*$/)[0],raw=s.trim();
+ if(!raw||/^https?:\/\//.test(raw))return s;
+ let translated=lookupSpanish(raw);
+ if(translated!==null)return pre+translated+post;
+ if(/^\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|January|February|March|April|June|July|August) \d+\b$/.test(raw))return pre+esDate(raw)+post;
+ // Handle dynamic UI labels without translating user-controlled nicknames.
+ const patterns=[
+  [/^Host (.+)$/,m=>'Crear sala: '+translateSpanish(m[1],depth+1)],
+  [/^▶ Start (Beginner|Intermediate|Advanced) solo$/,m=>'▶ Empezar: '+translateSpanish(m[1],depth+1)],
+  [/^([+−-]?\$[\d,.]+) since start$/,m=>m[1]+' desde el inicio'],
+  [/^Money change: (.+)$/,m=>'Cambio de dinero: '+translateSpanish(m[1],depth+1)],
+  [/^Kept in: (.+)$/,m=>'Guardado en: '+translateSpanish(m[1],depth+1)],
+  [/^LIVE LEARN BY DOING · ROOM (.+)$/,m=>'APRENDER HACIENDO EN VIVO · SALA '+m[1]],
+  [/^LIVE HOST · ROOM (.+)$/,m=>'ANFITRIÓN EN VIVO · SALA '+m[1]],
+  [/^PLAYER · (.+) · (Beginner|Intermediate|Advanced) · ROOM (.+)$/,m=>'JUGADOR · '+m[1]+' · '+translateSpanish(m[2],depth+1)+' · SALA '+m[3]],
+  [/^LIVE · (.+)$/,m=>'EN VIVO · '+m[1]],
+  [/^Room (.+)$/,m=>'Sala '+m[1]],
+  [/^(.+) \(you\)$/,m=>m[1]+' (tú)'],
+  [/^You're in, (.+)!$/,m=>'¡Ya estás dentro, '+m[1]+'!'],
+  [/^(.+) leads the money habits challenge!$/,m=>'¡'+m[1]+' lidera el reto de hábitos financieros!'],
+  [/^My level: (.+)$/,m=>'Mi nivel: '+translateSpanish(m[1],depth+1)],
+  [/^Players joined: (\d+)$/,m=>'Jugadores unidos: '+m[1]],
+  [/^Round (\d+) of (\d+)$/,m=>'Ronda '+m[1]+' de '+m[2]],
+  [/^This QR joins room (.+) directly\.$/,m=>'Este QR conecta directamente a la sala '+m[1]+'.'],
+  [/^(\d+)s per (decision|question)$/,m=>m[1]+' s por '+(m[2]==='decision'?'decisión':'pregunta')],
+  [/^(\d+) rounds of financial choices at your chosen level—and a chance to apply what you learned outside the game\.$/,m=>m[1]+' rondas de decisiones financieras en tu nivel y una oportunidad para aplicar lo aprendido fuera del juego.'],
+  [/^(\d+) of (\d+) primary answers correct\.$/,m=>m[1]+' de '+m[2]+' respuestas principales correctas.'],
+  [/^You made (\d+) money decisions at the (.+) level\.$/,m=>'Tomaste '+m[1]+' decisiones financieras en el nivel '+translateSpanish(m[2],depth+1)+'.'],
+  [/^(\d+) choices?$/,m=>m[1]+' opciones'],
+  [/^Scan to play (.+)$/,m=>'Escanea para jugar '+translateSpanish(m[1],depth+1)],
+  [/^(.+?) · (.+)$/,m=>translateSpanish(m[1],depth+1)+' · '+translateSpanish(m[2],depth+1)],
+  [/^([^\p{L}\p{N}$]+)\s+(.+)$/u,m=>m[1]+' '+translateSpanish(m[2],depth+1)],
+  [/^(\d+(?:\.\d+)?)% currently used; ten percent practice target$/,m=>m[1]+'% de uso actual; meta de práctica del diez por ciento'],
+  [/^(\d+(?:\.\d+)?) percent current utilization; goal ten percent$/,m=>m[1]+'% de uso actual; meta del diez por ciento'],
+ ];
+ for(const [r,fn] of patterns){const m=raw.match(r);if(m){translated=fn(m);if(translated!==raw)return pre+translated+post}}
+ // Guidance and outcome messages may contain several independently localized sentences.
+ const parts=raw.split(/(?<=[.!?])\s+(?=[\p{L}\d$−])/u);
+ if(parts.length>1)return pre+parts.map(x=>translateSpanish(x,depth+1)).join(' ')+post;
+ return s;
+}
+function tr(s){return wbLanguage==='es'?translateSpanish(String(s??'')):String(s??'')}
+function applyLanguage(root=app){
+ document.documentElement.lang=wbLanguage;
+ const sw=document.getElementById('language-switch');
+ if(sw){sw.value=wbLanguage;sw.setAttribute('aria-label',wbLanguage==='es'?'Idioma / Language':'Language / Idioma')}
+ const brand=document.querySelector('.brand-word span');if(brand)brand.textContent=tr('Wealthbuilding · Game Center');
+ const brandLink=document.querySelector('.brand');if(brandLink)brandLink.setAttribute('aria-label',tr('Wealthbuilding home'));
+ const soundTest=document.getElementById('sound-test');if(soundTest){soundTest.textContent=tr('🎵 Test sound');soundTest.title=tr('Hear the classroom Yay sound')}
+ if(wbLanguage!=='es'||!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ let n;
+ while(n=walker.nextNode()){
+  const par=n.parentElement;if(!par||par.closest('svg,script,style,canvas,.room-code,.join-url'))continue;
+  // Keep nicknames exactly as entered, even if they happen to be English words.
+  if(par.matches('.roster-item')||par.matches('.leaderboard tbody td')||par.matches('.sim-rank-name b')){
+   if(par.matches('.sim-rank-name b'))n.nodeValue=n.nodeValue.replace(/ \(you\)$/,' (tú)');
+   continue;
+  }
+  if(n.nodeValue.trim())n.nodeValue=tr(n.nodeValue);
+ }
+ for(const e of root.querySelectorAll('[aria-label],[title],[placeholder]')){
+  if(e.closest('svg'))continue;
+  for(const a of ['aria-label','title','placeholder'])if(e.hasAttribute(a))e.setAttribute(a,tr(e.getAttribute(a)));
+ }
+}
+function spanishFinance(s){
+ if(!s?.model)return '';const m=s.model,net=guidedNet(m),delta=net-s.start;
+ let out='Dinero después de deudas: '+simMoney(net)+'. Dinero inicial: '+simMoney(s.start)+'. '+(delta===0?'Estás en tu cantidad inicial.':money(Math.abs(delta))+(delta>0?' más':' menos')+' que al comenzar.')+' Facturas pendientes: '+money(m.owed)+'. ';
+ if(s.game==='credit'){
+  out+='Cuenta de gastos: '+money(m.cash)+'. Cuenta de ahorros: '+money(m.savings)+'. Deuda de tarjeta: '+money(m.card)+'. Límite: '+money(m.limit)+'. Uso actual: '+creditUtil(m.card,m.limit)+' por ciento. Crédito disponible: '+money(m.limit-m.card)+'. Es dinero que puedes pedir prestado, no dinero propio. ';
+  if(m.creditCalendarActive){
+   out+='Hoy es '+esDate(creditDate(m.creditMonth,m.creditDay,true))+'. Cierre del estado de cuenta: '+esDate(creditDate(m.creditMonth,5,true))+'. Vencimiento del pago: '+esDate(creditDate(m.creditMonth,27,true))+'. Último uso reportado: '+(m.creditReported<0?'aún no reportado':creditUtil(m.creditReported,m.limit)+' por ciento')+'. '+(creditTargetPayment(m)>0?'Paga '+money(creditTargetPayment(m))+' para llegar a la meta de práctica del diez por ciento, si puedes.':'Estás en la meta de práctica del diez por ciento o por debajo.')+' ';
+   if(m.creditStatementMonth)out+='Saldo del estado de cuenta: '+money(m.creditStatement)+'. Pendiente: '+money(m.creditRemaining)+'. Mínimo pendiente: '+money(m.creditMinRemaining)+'. ';
+   out+='Pagos a tiempo: '+m.creditOnTime+' de '+m.creditCycles+'. Pagos seguidos a tiempo: '+m.creditStreak+'. Antigüedad de cuenta de práctica: '+(m.creditMonth-(m.creditJoinedMonth||1)+1)+' meses. Pagados por completo: '+m.creditFull+'. ';
+  }
+ }else if(s.game==='budget')out+='Necesidades: '+money(m.needs)+'. Deseos: '+money(m.wants)+'. Ahorros: '+money(m.savings)+'. Sin asignar: '+money(m.cash)+'. ';
+ else if(s.game==='emergency')out+='Cuenta de gastos: '+money(m.cash)+'. Ahorros de emergencia: '+money(m.savings)+'. Meta: '+money(m.target)+'. '+(m.place?'Guardado en: '+tr(m.place)+'. ':'');
+ else out+='Cuenta de gastos: '+money(m.cash)+'. Cuenta de ahorros: '+money(m.savings)+'. ';
+ return out+(s.history?.length?Math.max(0,s.history.length-1)+' de '+s.count+' decisiones completadas.':'');
+}
+function spanishRead(section){
+ function speakScene(scene,index,result,extra=''){
+  if(!scene)return 'Espera al anfitrión.';
+  if(result)return 'Elegiste: '+tr(result.label)+'. '+tr(result.why)+' '+(result.milestones||[]).map(x=>tr(x.label)).join(' ')+' '+extra;
+  return tr(scene.prompt)+' '+tr(scene.question)+' Opciones: '+guidedOptionOrder(index,scene.options.length).map((i,j)=>(j+1)+'. '+tr(scene.options[i].label)).join('. ');
+ }
+ if(state.mode==='guided'){
+  const s=state.guided;if(!s)return '';
+  if(section==='finances')return spanishFinance(s);
+  if(s.finished){const x=guidedSummary(s);return 'Tu hábito más fuerte: '+tr(x.strongest)+'. Oportunidad de mejora: '+tr(x.opportunity)+'. '+tr(GUIDED_HABIT[s.game])+' '+tr(journeyBestText(s))}
+  return speakScene(guidedScene(s.game,s.deck[s.index],s.result?s.before:s.model),s.index,s.result,tr(guidedCheckpoint(s)));
+ }
+ if(state.mode==='player'&&isGuidedRoom(state.room)){
+  const r=state.room,p=r?.players?.[fb.uid];if(!p)return '';
+  const v=liveGuidedView(r,p);
+  if(section==='finances'){
+   const start=guidedNet(GUIDED_START[r.game]),model=r.status==='lobby'?prepareCreditEvent(liveGuidedModel(r,p),liveGuidedEvent(r)):v?.model||liveGuidedModel(r,p);
+   return spanishFinance({game:r.game,model,start,count:roundCount(r),history:Array.from({length:1+(p.guidedRounds||0)})});
+  }
+  if(r.status==='complete')return 'Tomaste '+(p.guidedHelpful||0)+' decisiones útiles en '+(p.guidedRounds||0)+' rondas. '+tr(GUIDED_HABIT[r.game]);
+  if(!v)return 'Espera a que el anfitrión comience.';
+  if(!v.result&&(r.status==='reveal'||!v.eligible||secondsRemaining(r)<=0))return 'Puedes participar en la próxima decisión.';
+  return speakScene(v.scene,r.questionIndex,v.result);
+ }
+ let q,index,count,level,score,vault,revealed,mine;
+ if(state.mode==='solo'&&state.solo){
+  const s=state.solo;index=s.index;count=s.ids.length;level=s.level;score=s.score;vault=s.vault;revealed=s.revealed;q=getQuestion(state.game,s.ids[index],level);
+ }else if(state.mode==='player'&&state.room){
+  const r=state.room,p=r.players?.[fb.uid];index=r.questionIndex;count=roundCount(r);level=p?.level||'beginner';score=p?.score||0;vault=p?.vault||0;revealed=r.status==='reveal';q=getQuestion(r.game,r.questionIds?.[index],level);mine=r.answers?.[r.roundKey]?.[fb.uid];
+ }else return '';
+ if(section==='finances')return 'Ronda '+(index+1)+' de '+count+'. Nivel '+tr(LEVELS[level])+'. '+score+' puntos de práctica. '+money(vault)+' posibles dólares protegidos.';
+ if(!q)return '';
+ if(revealed)return tr(q.why)+' '+tr(q.tip||'');
+ if(mine)return tr(q.q)+' Tu elección: '+tr(q.choices[mine.choice]||'')+'. '+(mine.choice===q.correct?'¡Correcto! ¡Buen trabajo!':'¡Buen esfuerzo! El anfitrión explicará la respuesta.');
+ return tr(q.q)+' Opciones: '+q.choices.map(x=>tr(x)).join('. ');
+}
+function installLanguageToggle(){
+ const control=document.getElementById('language-switch');
+ if(!control)return;
+ control.value=wbLanguage;
+ control.addEventListener('change',()=>{
+  const next=control.value==='es'?'es':'en';if(next===wbLanguage)return;
+  stopAllAudio();wbLanguage=next;const oldToast=document.getElementById('toast');if(oldToast)oldToast.classList.remove('show');
+  try{localStorage.setItem('wealthbuilding-language',wbLanguage)}catch{}
+  // Re-render the existing view, preserving selections and all ledger data.
+  const joinLevel=state.mode==='join'?app.querySelector('[name=level]:checked')?.value:null;
+  const inGuide=app.querySelector('.setup-steps');
+  if(inGuide){renderGuide();applyLanguage()}else render();
+  if(joinLevel){const radio=app.querySelector('[name=level][value="'+joinLevel+'"]');if(radio)radio.checked=true}
+ });
+}
+
 // These are the user's own Yay and Aww recordings from the classroom behavior tracker.
 // Inline MP3 audio keeps the update to two replacement files. No separate audio uploads needed.
 const CLASSROOM_SOUNDS = {
@@ -344,7 +503,7 @@ function stopFeedbackAudio(){
 function refreshReadButtons(){
  document.querySelectorAll?.('[data-act="read-aloud"]').forEach(b=>{
   const active=reading&&readingSection===b.dataset.readSection;
-  b.textContent=active?'⏹ Stop reading':readLabel(b.dataset.readSection);
+  b.textContent=tr(active?'⏹ Stop reading':readLabel(b.dataset.readSection));
   b.setAttribute('aria-pressed',String(active));
  });
 }
@@ -405,19 +564,19 @@ function readAloudText(section='question'){
 }
 function readAloud(section='question'){
  if(reading&&readingSection===section){stopReadAloud();return}
- const text=readAloudText(section),Speech=window.SpeechSynthesisUtterance||globalThis.SpeechSynthesisUtterance;
+ const text=wbLanguage==='es'?spanishRead(section):readAloudText(section),Speech=window.SpeechSynthesisUtterance||globalThis.SpeechSynthesisUtterance;
  if(!text)return;if(!window.speechSynthesis||!Speech){toast('Read aloud is not available on this device. The text is still visible.');return}
  stopAllAudio();const epoch=speechEpoch;
- try{const u=new Speech(text);u.lang='en-US';u.rate=.90;reading=true;readingSection=section;refreshReadButtons();u.onend=u.onerror=()=>{if(epoch===speechEpoch){reading=false;readingSection=null;refreshReadButtons()}};window.speechSynthesis.speak(u)}catch{reading=false;readingSection=null;refreshReadButtons();toast('Read aloud could not start.')}
+ try{const u=new Speech(text);u.lang=wbLanguage==='es'?'es-US':'en-US';u.rate=.90;reading=true;readingSection=section;refreshReadButtons();u.onend=u.onerror=()=>{if(epoch===speechEpoch){reading=false;readingSection=null;refreshReadButtons()}};window.speechSynthesis.speak(u)}catch{reading=false;readingSection=null;refreshReadButtons();toast('Read aloud could not start.')}
 }
 
 function now(){return Date.now()+Number(fb.clockOffset||0)}
 function secondsRemaining(room){if(isGuidedRoom(room)&&room.timerSeconds===0)return Infinity;return Math.max(0,Math.ceil((Number(room?.startedAt||0)+(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)*1000-now())/1000))}
 function timerHtml(room){if(room?.status!=='playing'||!room.startedAt)return '';const left=secondsRemaining(room);if(!Number.isFinite(left))return '<span class="game-timer">Untimed</span>';return `<span class="game-timer ${left===0?'urgent times-up':''}" data-time-display aria-label="Time remaining"><span data-time-label>${left===0?'⌛ Time up':'⏱'}</span> <strong data-seconds-left>${left}</strong>s</span>`}
 function totalHtml(room){return `${isGuidedRoom(room)&&room.timerSeconds===0?'Untimed':(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)+'s per '+(isGuidedRoom(room)?'decision':'question')} · ${roundCount(room)} ${isGuidedRoom(room)?'decisions':'questions'}`}
-function soundButtonRefresh(){const el=document.getElementById('sound-switch');if(el){el.textContent=soundEnabled?'🔊 Sound on':'🔇 Sound off';el.setAttribute('aria-pressed',String(soundEnabled))}const test=document.getElementById('sound-test');if(test)test.disabled=!soundEnabled}
+function soundButtonRefresh(){const el=document.getElementById('sound-switch');if(el){el.textContent=tr(soundEnabled?'🔊 Sound on':'🔇 Sound off');el.setAttribute('aria-pressed',String(soundEnabled))}const test=document.getElementById('sound-test');if(test)test.disabled=!soundEnabled}
 let toastTimeout;
-function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>e.classList.remove('show'),4400)}
+function toast(s){const e=$('#toast');e.textContent=tr(s);e.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>e.classList.remove('show'),4400)}
 function setRoute(query=''){history.replaceState({},'',location.pathname+query)}
 function scrollTop(){window.scrollTo({top:0,behavior:'auto'})}
 function render(){
@@ -448,6 +607,8 @@ function render(){
   if(joinOpen){const el=app.querySelector?.('.sim-live-join');if(el)el.open=true}if(rankOpen){const el=app.querySelector?.('.sim-live-rank-details');if(el)el.open=true}
   if(joinName!=null){const el=app.querySelector?.('#nick');if(el)el.value=joinName}if(joinCode!=null){const el=app.querySelector?.('#room-code');if(el)el.value=joinCode}
   soundButtonRefresh();
+  cloudPill.textContent=tr(cloudPill.textContent);if(hubButton)hubButton.textContent=tr(hubButton.textContent);
+  applyLanguage();
 }
 const welcomeGames={credit:{title:'Credit Utilization',desc:'Learn how much of your credit to use.'},pause:{title:'48-Hour Pause',desc:'Practice thoughtful spending choices.'},emergency:{title:'Emergency Fund & HYSA',desc:'Build savings for unexpected expenses.'},budget:{title:'50/30/20 Budgeting',desc:'Balance needs, wants and savings.'}};
 function gameCard(id,soloOnly=false){const g=games[id],w=welcomeGames[id];return `<article class="game-card welcome-card ${id}"><div class="game-card-content"><div class="game-card-heading"><span class="game-symbol" aria-hidden="true">${g.theme}</span><div><h3>${safe(w.title)}</h3><p>${safe(w.desc)}</p></div></div><div class="button-row"><button class="btn btn-primary" data-act="game" data-game="${id}">Play solo</button>${soloOnly?'':`<button class="btn btn-ghost" data-act="host-setup" data-game="${id}">Host room</button>`}</div></div></article>`}
@@ -1414,7 +1575,7 @@ function tickLive(){
     e.parentElement?.classList.toggle('urgent',left<=5);
     e.parentElement?.classList.toggle('times-up',left===0);
   });
-  document.querySelectorAll('[data-time-label]').forEach(e=>{e.textContent=left===0?'⌛ Time up':'⏱'});
+  document.querySelectorAll('[data-time-label]').forEach(e=>{e.textContent=tr(left===0?'⌛ Time up':'⏱')});
   const warningKey=`${state.roomCode}:${r.roundKey}`;
   if(state.mode==='player'&&left===5&&state.lastWarnKey!==warningKey&&!state.submitBusy&&!r.answers?.[r.roundKey]?.[fb.uid]){
     state.lastWarnKey=warningKey;timeWarning();
@@ -1506,7 +1667,7 @@ async function handleAction(event){const b=event.target.closest('[data-act]');if
  else if(action==='copy-assignment-link'){await copyAssignmentLink(game);}
  else if(action==='qr-view'){state.roomQrMode=b.dataset.qr==='direct'?'direct':'permanent';if(state.mode==='host')render();}
  else if(action==='game'){const target=state.assignedGame||game;if(!Object.hasOwn(games,target))return;leaveRoom();state.mode='game';state.game=target;setRoute(state.assignedGame?assignmentQuery(target):(state.playerOnly?'?play=solo&game=':'?game=')+target);render();scrollTop()}
- else if(action==='guide'){renderGuide();scrollTop()}
+ else if(action==='guide'){renderGuide();applyLanguage();scrollTop()}
  else if(action==='join-screen'){leaveRoom();state.mode='join';state.roomCode='';setRoute('?join=1');render();scrollTop()}
  else if(action==='guided'){startGuided(state.assignedGame||game||state.game)}
  else if(action==='guided-replay'){startGuided(state.assignedGame||game||state.game,true)}
@@ -1548,6 +1709,7 @@ app.addEventListener('change',e=>{
 const soundTest=document.getElementById('sound-test');if(soundTest)soundTest.addEventListener('click',()=>{unlockAudio();playClassroomSound('right')});
 const soundSwitch=document.getElementById('sound-switch');
 if(soundSwitch)soundSwitch.addEventListener('click',()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('wealthbuilding-sound',soundEnabled?'on':'off')}catch{}if(soundEnabled){unlockAudio();playClassroomSound('right')}else stopFeedbackAudio();soundButtonRefresh()});
+installLanguageToggle();
 preloadFeedback();
 setInterval(tickLive,250);
 setInterval(tickGuided,250);

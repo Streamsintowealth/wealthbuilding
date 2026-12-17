@@ -314,17 +314,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
  .guided-playing .guided-option{font-size:14px;line-height:1.27;padding:8px 10px}
  .guided-playing .guided-scenario{font-size:14px}.guided-playing .guided-prompt{font-size:17px}
 }
+#language-switch{font:inherit;font-size:13px;font-weight:750;color:#28533c;background:#fff;border:1px solid #c2d5c5;border-radius:10px;padding:8px 7px;min-height:36px;max-width:108px;flex:0 0 auto;cursor:pointer}
+#language-switch:focus-visible{outline:3px solid #c3a15b;outline-offset:3px}
+@media(max-width:650px){#language-switch{margin-left:auto;font-size:12px;padding:5px 6px;min-height:34px;max-width:92px}.topbar-inner{flex-wrap:wrap}.compact-gameplay .topbar-inner{flex-wrap:nowrap;min-height:44px}.compact-gameplay #language-switch{min-height:30px;padding:3px 4px}}
 </style>
 </head>
 <body>
   <header class="topbar"><div class="topbar-inner">
     <a class="brand" href="./" aria-label="Wealthbuilding home"><img src="assets/logo.png" alt="Official Streams Into Wealth logo"><span class="brand-word"><strong>STREAMS INTO WEALTH</strong><span>Wealthbuilding · Game Center</span></span></a>
+    <select id="language-switch" aria-label="Language / Idioma"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select>
     <div class="top-right"><span id="cloud-pill" class="pill off">Solo play ready</span><button id="sound-switch" class="btn btn-ghost btn-sm" type="button" aria-pressed="true">🔊 Sound on</button><button id="sound-test" class="btn btn-ghost btn-sm" type="button" title="Hear the classroom Yay sound">🎵 Test sound</button><button class="btn btn-ghost btn-sm" data-act="home">⌂ Game hub</button></div>
   </div></header>
   <main id="app" class="page" aria-live="polite"></main>
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script type="module" src="app.js?v=18"></script>
+  <script src="language-es.js?v=19"></script>
+  <script type="module" src="app.js?v=19"></script>
 </body>
 </html>
