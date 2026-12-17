@@ -64,6 +64,56 @@ body{background:#f7f9f6}.page{max-width:1050px;padding:24px 24px 48px}.topbar{ba
 .assignment-card .button-row{justify-content:center;gap:6px}
 @media(max-width:540px){.assignment-grid{grid-template-columns:1fr}.assignment-card .btn{flex:1}.help-steps span{font-size:12px}}
 
+
+/* Guided play: one decision, clear visual money labels, large tap targets. */
+.guided-screen{max-width:670px;margin:auto}
+.guided-panel{padding:clamp(16px,4vw,29px);background:#fff}
+.guided-intro-title{display:flex;align-items:center;gap:14px;margin:0 0 22px}
+.guided-intro-title h2{font-size:clamp(20px,4.8vw,29px);margin:0 0 5px;letter-spacing:-.025em}
+.guided-intro-title p,.path-card p{font-size:14px;color:var(--muted);margin:0;line-height:1.5}
+.guided-pick-title{font-size:18px;margin:0 0 12px}
+.path-card{border:1px solid #dce5da;border-radius:14px;background:#fff;padding:16px;margin:10px 0}
+.path-card.recommended{border-color:#9ac6a8;background:#f3faf4}
+.path-card-heading{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px}
+.path-icon{font-size:28px;flex:none;line-height:1.3}
+.path-card-heading h3{font-size:19px;margin:0 0 3px}
+.path-note{display:inline-block;font-size:12px;color:#246145;font-weight:700;margin-top:7px}
+.guided-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.guided-progress-label{font-size:12px;font-weight:750;color:#526b58}
+.guided-panel .progress{width:100%;margin:0 0 16px}
+.guided-panel h2{font-size:clamp(21px,4.8vw,28px);letter-spacing:-.025em;margin:0 0 14px;line-height:1.2}
+.guided-money{padding:15px;background:#f5f9f5;border:1px solid #d8e6d9;border-radius:13px;margin:0 0 17px}
+.guided-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.guided-metric span{display:block;font-size:12px;line-height:1.3;color:#42604f;margin-bottom:4px}
+.guided-metric strong{font-size:clamp(24px,6vw,32px);letter-spacing:-.03em;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
+.guided-meter-label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;margin-bottom:6px}
+.guided-meter-label span{color:#557161}
+.guided-bar{display:flex;height:22px;border-radius:7px;overflow:hidden;background:#e0e9e0}
+.guided-bar span{min-width:0}
+.g-green{background:#248658}.g-blue{background:#367dc1}.g-gold{background:#d2a13d}.g-muted{background:#dce5da}
+.guided-legend{display:flex;flex-wrap:wrap;gap:6px 13px;font-size:12px;line-height:1.45;margin-top:9px;color:#385342}
+.guided-legend span{display:inline-flex;gap:4px;align-items:center}
+.guided-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.guided-foot{color:#526b58;font-size:12px;line-height:1.45;margin:8px 0 0}
+.needs-uncovered{font-weight:750;color:#865312}
+.guided-prompt{font-size:clamp(17px,4.3vw,21px);line-height:1.45;font-weight:650;margin:0 0 8px}
+.guided-read{min-height:44px;white-space:normal;font-size:13px;margin:3px 0 12px;align-self:flex-start}
+.guided-options,.guided-actions{display:grid;gap:9px}
+.guided-option{font:inherit;font-size:16px;line-height:1.45;color:#143b27;text-align:left;background:#fff;border:1.5px solid #bdd5c0;border-radius:11px;min-height:58px;padding:13px 15px;font-weight:700;cursor:pointer}
+.guided-option:hover{background:#edf7ee;border-color:#4e8f65}
+.guided-result{margin:0 0 12px;padding:13px;border-radius:10px;background:#edf8ee;border:1px solid #acd5b5;line-height:1.5}
+.guided-result.learning{background:#fff8e8;border-color:#e5c77f}
+.guided-result strong{display:block;font-size:16px;margin-bottom:4px}
+.guided-result p,.guided-habit p{margin:0;font-size:14px}
+.guided-habit{background:#edf5ed;padding:13px;border-radius:10px;margin:14px 0 2px;line-height:1.5}
+.guided-habit strong{display:block;margin-bottom:4px}
+.guided-finish{text-align:center;margin-bottom:14px}
+.guided-finish p{font-size:13px;color:var(--muted);margin:0}
+.guided-celebrate{font-size:43px;line-height:1.2;margin-bottom:8px}
+.guided-actions .btn,.path-card .btn{min-height:46px;font-size:15px}
+button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #367dc1;outline-offset:3px}
+@media(max-width:420px){.guided-panel{padding:15px}.guided-money{padding:12px}.guided-legend{font-size:11px;gap:5px 10px}.guided-metric strong{font-size:25px}.guided-option{font-size:15px;padding:12px}.guided-top{gap:4px}.guided-progress-label{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -75,6 +125,6 @@ body{background:#f7f9f6}.page{max-width:1050px;padding:24px 24px 48px}.topbar{ba
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>
