@@ -421,6 +421,8 @@ function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');cl
 function setRoute(query=''){history.replaceState({},'',location.pathname+query)}
 function scrollTop(){window.scrollTo({top:0,behavior:'auto'})}
 function render(){
+  const compactPlay=state.mode==='guided'&&state.guided&&!state.guided.finished||state.mode==='player'&&isGuidedRoom(state.room)&&['playing','reveal'].includes(state.room.status);
+  document.body?.classList.toggle('compact-gameplay',!!compactPlay);
   const previousHelp=app.querySelector?.('.math-help[open]')?.dataset?.helpKey;
   const joinOpen=!!app.querySelector?.('.sim-live-join[open]'),rankOpen=!!app.querySelector?.('.sim-live-rank-details[open]');
   const joinName=state.mode==='join'?app.querySelector?.('#nick')?.value:null;
@@ -826,9 +828,9 @@ function guidedScene(game,event,m){
  }
  return {...scene,question:GUIDED_QUESTIONS[kind],options:event.creditMonth?scene.options.map(o=>creditUpdateOutcome(m,event,o)):scene.options};
 }
-function guidedEventBadge(event){
+function guidedEventBadge(event,includeDate=true){
  const [icon,label,color]=({creditEarly:['📆','Before statement closes','plan'],creditClose:['📋','Statement closing day','plan'],creditDue:['⏰','Payment due today','bill']})[event.kind]||EVENT_LABELS[event.kind];
- return `<div class="sim-event sim-event-${color}"><span aria-hidden="true">${icon}</span> ${safe(label)}${event.creditMonth?' · '+creditDate(event.creditMonth,event.creditDay):''}</div>`;
+ return `<div class="sim-event sim-event-${color}"><span aria-hidden="true">${icon}</span> ${safe(label)}${includeDate&&event.creditMonth?' · '+creditDate(event.creditMonth,event.creditDay):''}</div>`;
 }
 function guidedMilestones(s,before,after){
  const seen=new Set(s.history.flatMap(h=>(h.milestones||[]).map(x=>x.id))),out=[];
@@ -996,7 +998,7 @@ function creditCalendarNarration(m){
  const age=m.creditMonth-(m.creditJoinedMonth||1)+1;
  return ' Today is '+creditDate(m.creditMonth,m.creditDay,true)+'. Statement closes '+creditDate(m.creditMonth,5,true)+'. Payment due '+creditDate(m.creditMonth,27,true)+'. Current utilization '+creditUtil(m.card,m.limit)+' percent. Last reported utilization '+(m.creditReported<0?'not reported yet':creditUtil(m.creditReported,m.limit)+' percent')+'. '+(creditTargetPayment(m)>0?'Pay '+money(creditTargetPayment(m))+' to reach the ten percent practice target if affordable.':'At or below the ten percent practice target.')+' '+(m.creditStatementMonth?(isIssued?'This month’s':'Previous')+' statement balance '+money(m.creditStatement)+'. Remaining statement '+money(m.creditRemaining)+'. Minimum still due '+money(m.creditMinRemaining)+'. ':'Statement not yet issued. ')+' On-time payments '+m.creditOnTime+' of '+m.creditCycles+'. Streak '+m.creditStreak+' on-time bills. Practice account age '+age+' months. Paid in full '+m.creditFull+' bills.';
 }
-function guidedVisual(game,s,from=null){
+function guidedVisual(game,s,from=null,withRead=true){
  const m=s.model;
  let headline='',cards='',foot='';
  const cash=accountCard('💵','Spending account',m.cash,from?.cash,'Money you can spend','cash');
@@ -1017,7 +1019,39 @@ function guidedVisual(game,s,from=null){
   headline='Your spending and savings';
   cards=cash+savings;
  }
- return guidedNetMeter(s,from)+`<div class="guided-money sim-accounts"><h3 class="sim-account-heading">${game==='budget'?'Your budget accounts':'Your accounts'}</h3><div class="sim-account-grid">${cards}</div>${game==='credit'&&m.creditCalendarActive?'':`<div class="guided-meter-label"><strong>${safe(headline)}</strong></div>`}${game==='credit'&&m.creditCalendarActive?creditCalendarHtml(m,from):guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null,false)}${m.owed||from?.owed?`<div class="sim-owed"><span>🧾 Unpaid bills · still owed</span><b>${simAmount(m.owed,from?.owed??m.owed)}</b></div>`:''}${foot?`<p class="guided-foot">${safe(foot)}</p>`:''}<div class="sim-read-finances">${readButton('finances')}</div></div>`;
+ return guidedNetMeter(s,from)+`<div class="guided-money sim-accounts"><h3 class="sim-account-heading">${game==='budget'?'Your budget accounts':'Your accounts'}</h3><div class="sim-account-grid">${cards}</div>${game==='credit'&&m.creditCalendarActive?'':`<div class="guided-meter-label"><strong>${safe(headline)}</strong></div>`}${game==='credit'&&m.creditCalendarActive?creditCalendarHtml(m,from):guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null,false)}${m.owed||from?.owed?`<div class="sim-owed"><span>🧾 Unpaid bills · still owed</span><b>${simAmount(m.owed,from?.owed??m.owed)}</b></div>`:''}${foot?`<p class="guided-foot">${safe(foot)}</p>`:''}${withRead?`<div class="sim-read-finances">${readButton('finances')}</div>`:''}</div>`;
+}
+// The game uses a brief, always-visible decision dashboard. The full account
+// breakdown (including all prior metrics and credit history) is one disclosure.
+function compactAccountSummary(game,s,from=null){
+ const m=s.model,n=guidedNet(m),old=from?guidedNet(from):n,delta=n-s.start;
+ const max=Math.max(1,s.start*1.35,...s.history.map(h=>h.value*1.10),old*1.10,n*1.10);
+ const pos=v=>Math.max(0,Math.min(100,100*v/max));
+ const trend=delta>0?'up':delta<0?'down':'even';
+ const cell=(label,value,previous=value)=>`<div class="mini-account"><span>${safe(label)}</span><b>${simAmount(value,previous)}</b></div>`;
+ let cells='',additional='';
+ if(game==='credit'){
+  cells=cell('Spending',m.cash,from?.cash??m.cash)+cell('Card owed',m.card,from?.card??m.card)+cell('Savings',m.savings,from?.savings??m.savings);
+  const util=creditUtil(m.card,m.limit),beforeUtil=from?creditUtil(from.card,m.limit):util,calendar=m.creditCalendarActive;
+  const reported=calendar&&m.creditReported>=0?creditUtil(m.creditReported,m.limit)+'%':'Not yet';
+  additional=`<div class="mini-credit"><div class="mini-credit-head"><b>Credit used: ${util}%</b><span>Goal ≤ 10%</span></div><div class="cc-meter mini-credit-meter" role="img" aria-label="${util}% currently used; ten percent practice target"><span class="${util<=10?'cc-low':'cc-high'} ${from&&from.card!==m.card?'cc-animate':''}" style="width:${Math.min(100,util)}%;--cc-start:${Math.min(100,beforeUtil)}%;--cc-end:${Math.min(100,util)}%"></span><i style="left:10%"></i></div><div class="mini-credit-facts"><span>Limit <b>${money(m.limit)}</b></span><span>Available <b>${money(m.limit-m.card)}</b></span>${calendar?`<span>Reported <b>${safe(reported)}</b></span>`:''}</div>${calendar?`<div class="mini-dates"><div><span>Today</span><b>${creditDate(m.creditMonth,m.creditDay)}</b></div><div><span>Closes</span><b>${creditDate(m.creditMonth,5)}</b></div><div><span>Due</span><b>${creditDate(m.creditMonth,27)}</b></div></div>${m.creditStatementMonth===m.creditMonth?`<div class="mini-due-facts"><span>Statement left <b>${money(m.creditRemaining)}</b></span><span>Min. due <b>${money(m.creditMinRemaining)}</b></span></div>`:''}`:''}</div>`;
+ }else if(game==='budget'){
+  cells=cell('Unassigned',m.cash,from?.cash??m.cash)+cell('Needs',m.needs,from?.needs??m.needs)+cell('Wants',m.wants,from?.wants??m.wants)+cell('Savings',m.savings,from?.savings??m.savings);
+ }else if(game==='emergency'){
+  cells=cell('Spending',m.cash,from?.cash??m.cash)+cell('Emergency savings',m.savings,from?.savings??m.savings);
+  const pct=Math.min(100,Math.round(100*m.savings/m.target));
+  additional=`<div class="mini-goal"><span>Emergency goal: ${money(m.target)}</span><b>${pct}% funded</b></div>${guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null,false)}`;
+ }else cells=cell('Spending',m.cash,from?.cash??m.cash)+cell('Savings',m.savings,from?.savings??m.savings);
+ return `<aside class="mini-dashboard" aria-label="Your money at a glance"><div class="mini-net-head"><div><span>Money after debt </span><b>${simAmount(n,old)}</b></div><span class="sim-delta ${trend}">${delta===0?'At start':simDelta(delta)+' since start'}</span></div><div class="sim-net-track mini-net-track" aria-hidden="true"><span class="sim-net-fill ${trend} ${from?'sim-animate':''}" style="--width-start:${pos(old).toFixed(4)}%;--width-end:${pos(n).toFixed(4)}%"></span><i class="sim-start-marker" style="left:${pos(s.start).toFixed(4)}%" title="Starting money"></i></div><div class="mini-accounts mini-accounts-${game}">${cells}</div>${additional}${m.owed||from?.owed?`<div class="mini-owed">Unpaid bills <b>${simAmount(m.owed,from?.owed??m.owed)}</b></div>`:''}</aside>`;
+}
+function compactReadControls(){return `<div class="mini-read-controls">${readButton('finances')}${readButton()}</div>`}
+function compactQuestion(event,scene){return `<div class="mini-question">${guidedEventBadge(event,false)}<p class="guided-scenario">${safe(scene.prompt)}</p><h3 class="guided-prompt" id="guided-heading" tabindex="-1">${safe(scene.question)}</h3></div>`}
+function compactPlayLayout(game,s,from,question,response,other=''){
+ return `<div class="compact-decision-layout">${compactAccountSummary(game,s,from)}<section class="compact-decision" aria-label="Current decision">${question}${compactReadControls()}${response}${other}</section><details class="compact-account-details"><summary>${game==='credit'?'Full accounts & credit history':'View full accounts'}</summary><div class="compact-account-content">${guidedVisual(game,s,from,false)}</div></details></div>`;
+}
+function compactPlayHeader(game,step,total,progressValue,timer,live=false){
+ const exit=live?`<button class="mini-exit" data-act="home" aria-label="Return to game hub">←</button>`:`<button class="mini-exit" data-act="game" data-game="${game}" aria-label="Return to game setup">←</button>`;
+ return `<div class="mini-play-head">${exit}<strong>${games[game].theme} ${safe(welcomeGames[game].title)}</strong><span class="mini-round">${live?'LIVE · ':''}${step} / ${total}</span>${timer}</div><div class="sim-progress mini-progress" role="progressbar" aria-label="Decisions completed" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${progressValue}"><span style="width:${100*progressValue/total}%"></span></div>`;
 }
 function guidedOptionOrder(index,n){return Array.from({length:n},(_,i)=>(i+index)%n)}
 function guidedSummary(s){
@@ -1059,8 +1093,10 @@ function renderGuided(){
  }
  const scene=guidedScene(game,s.deck[s.index],s.result?s.before:s.model);
  const from=s.animateFrom;s.animateFrom=null;
- const feedback=s.result?`<div class="guided-result ${s.result.good?'positive':'learning'}" tabindex="-1" id="guided-result" role="status"><strong>${s.result.good?'✓ Helpful choice':'💡 Let’s see what happened'}</strong><p>${safe(s.result.why)}</p>${guidedMilestoneHtml(s.result)}</div>${guidedCheckpoint(s)?`<p class="sim-checkpoint"><strong>💡 Money tip:</strong> ${safe(guidedCheckpoint(s))}</p>`:''}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-next">${s.index===s.count-1?'See what I learned':'Next decision'} →</button><button class="btn btn-ghost btn-wide" data-act="guided-retry">Try another choice</button></div>`:`<div class="guided-options">${guidedOptionOrder(s.index,scene.options.length).map(i=>`<button class="guided-option" data-act="guided-choice" data-choice="${i}">${safe(scene.options[i].label)}</button>`).join('')}</div>`;
- app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">${games[game].theme} ${safe(welcomeGames[game].title)}</span><span class="guided-progress-label">Decision ${s.index+1} of ${s.count}</span></div><div class="sim-progress"><span style="width:${100*(s.history.length-1)/s.count}%"></span></div><div class="sim-session-time"><span>${s.history.length-1} completed</span><span>${s.deadline?'⏱ <b id="guided-time">'+timeString(s)+'</b> remaining':'Untimed'}</span></div><h2 id="guided-heading" tabindex="-1">${safe(GUIDED_TITLE[game])}</h2>${guidedVisual(game,s,from)}${guidedEventBadge(s.deck[s.index])}<p class="guided-scenario">${safe(scene.prompt)}</p><h3 class="guided-prompt">${safe(scene.question)}</h3>${readButton()}${feedback}</div></section></div>`;
+ const question=s.result?`<div class="mini-question"><span class="sim-event sim-event-plan">Your decision</span><h3 class="guided-prompt" id="guided-heading" tabindex="-1">${safe(s.result.label)}</h3></div>`:compactQuestion(s.deck[s.index],scene);
+ const feedback=s.result?`<div class="guided-result ${s.result.good?'positive':'learning'}" tabindex="-1" id="guided-result" role="status"><strong>${s.result.good?'✓ Helpful choice':'💡 Let’s see what happened'}</strong><p>${safe(s.result.why)}</p>${guidedMilestoneHtml(s.result)}</div><div class="guided-actions compact-next"><button class="btn btn-primary btn-wide" data-act="guided-next">${s.index===s.count-1?'See what I learned':'Next decision'} →</button><button class="btn btn-ghost btn-wide" data-act="guided-retry">Try another choice</button></div>${guidedCheckpoint(s)?`<p class="sim-checkpoint"><strong>💡 Money tip:</strong> ${safe(guidedCheckpoint(s))}</p>`:''}`:`<div class="guided-options">${guidedOptionOrder(s.index,scene.options.length).map(i=>`<button class="guided-option" data-act="guided-choice" data-choice="${i}">${safe(scene.options[i].label)}</button>`).join('')}</div>`;
+ const timer=s.deadline?`<span class="mini-timer">⏱ <b id="guided-time">${timeString(s)}</b></span>`:'';
+ app.innerHTML=`<div class="guided-screen screen guided-playing"><section class="panel"><div class="guided-panel">${compactPlayHeader(game,s.index+1,s.count,s.history.length-1,timer)}${compactPlayLayout(game,s,from,question,feedback)}</div></section></div>`;
  animateMoneyCounters();
 }
 
@@ -1260,7 +1296,7 @@ function renderGuidedPlayer(r,p){
   const result=v.result,canChoose=r.status==='playing'&&!result&&v.eligible&&secondsRemaining(r)>0;
   const visualKey=state.roomCode+':'+v.viewKey;
   const from=result&&state.liveVisualKey!==visualKey?v.before:null;state.liveVisualKey=visualKey;animate=!!from;
-  const question=`${guidedEventBadge(v.event)}<p class="guided-scenario">${safe(v.scene.prompt)}</p><h3 class="guided-prompt">${safe(v.scene.question)}</h3>${readButton()}`;
+  const question=result?`<div class="mini-question"><span class="sim-event sim-event-plan">Your decision</span><h3 class="guided-prompt" id="guided-heading" tabindex="-1">${safe(result.label)}</h3></div>`:compactQuestion(v.event,v.scene);
   let response='';
   if(result){
    const old=guidedNet(v.before),next=guidedNet(v.model);
@@ -1269,9 +1305,10 @@ function renderGuidedPlayer(r,p){
   }else if(canChoose){
    response=`<div class="guided-options">${guidedOptionOrder(r.questionIndex,v.scene.options.length).map(i=>`<button type="button" class="guided-option" data-act="live-guided-choice" data-choice="${i}" ${state.submitBusy?'disabled':''}>${safe(v.scene.options[i].label)}</button>`).join('')}</div>`;
   }else response='<div class="status">Wait for the host to start the next decision. Your accounts are ready.</div>';
-  body=`<div class="guided-top"><span class="guided-progress-label">Decision ${r.questionIndex+1} of ${total}</span>${timerHtml(r)}</div><div class="sim-progress"><span style="width:${100*(r.questionIndex+(r.status==='reveal'?1:0))/total}%"></span></div>${guidedVisual(game,v.faux,from)}${question}${response}${r.status==='reveal'?`<details class="sim-live-rank-details"><summary>🏆 See live rankings</summary>${liveGuidedLeaderboard(r,fb.uid)}</details>`:''}`;
+  body=compactPlayHeader(game,r.questionIndex+1,total,r.questionIndex+(r.status==='reveal'?1:0),timerHtml(r),true)+compactPlayLayout(game,v.faux,from,question,response,r.status==='reveal'?`<details class="sim-live-rank-details"><summary>🏆 See live rankings</summary>${liveGuidedLeaderboard(r,fb.uid)}</details>`:'');
  }
- app.innerHTML=`<div class="screen guided-screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">LIVE · ${safe(p.name)} · ${safe(state.roomCode)}</span></div><h2>${safe(welcomeGames[game].title)}</h2>${body}</div></section></div>`;
+ const active=r.status==='playing'||r.status==='reveal';
+ app.innerHTML=active?`<div class="screen guided-screen guided-playing"><section class="panel"><div class="guided-panel">${body}</div></section></div>`:`<div class="screen guided-screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">LIVE · ${safe(p.name)} · ${safe(state.roomCode)}</span></div><h2>${safe(welcomeGames[game].title)}</h2>${body}</div></section></div>`;
  if(animate)animateMoneyCounters();
 }
 async function liveGuidedAnswer(index){
@@ -1279,7 +1316,7 @@ async function liveGuidedAnswer(index){
  if(!fb.ready||!isGuidedRoom(r)||!p||r.status!=='playing'||state.submitBusy||secondsRemaining(r)<=0||!liveGuidedEligible(r,p)||r.answers?.[r.roundKey]?.[fb.uid])return;
  const event=liveGuidedEvent(r);if(!event)return;
  const o=guidedScene(r.game,event,prepareCreditEvent(liveGuidedModel(r,p),event)).options[index];if(!o)return;
- let failed=false;state.submitBusy=true;state.liveGuidedPending={room:code,key:r.roundKey,choice:index};playAnswerSound(o.good);render();
+ let failed=false;state.submitBusy=true;state.liveGuidedPending={room:code,key:r.roundKey,choice:index};playAnswerSound(o.good);render();scrollTop();
  try{await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${code}/answers/${r.roundKey}/${fb.uid}`),{choice:index})}
  catch(e){failed=true;if(state.mode==='player'&&state.roomCode===code&&state.room?.roundKey===r.roundKey){state.liveGuidedPending=null;state.liveVisualKey='';stopAllAudio();toast('Choice not saved: '+e.message);render()}}
  finally{state.submitBusy=false;if(state.mode==='player'&&state.roomCode===code&&(failed||state.room?.roundKey!==r.roundKey||state.room?.status!=='playing'))render()}
@@ -1364,7 +1401,7 @@ function updateRoomState(code){
   const beforeAnswer=prior?.answers?.[prior.roundKey]?.[fb.uid]?.choice;
   const skipPlayerRender=isGuidedRoom(next)&&state.mode==='player'&&next.status==='playing'&&samePhase&&sameOwn&&(ownAnswer===beforeAnswer||ownAnswer===state.liveGuidedPending?.choice);
   if((prior&&next.roundKey!==prior.roundKey)||next.status==='lobby'||next.status==='reveal'||next.status==='complete')state.liveGuidedPending=null;if(state.room&&(next.roundKey!==state.room.roundKey||next.status!==state.room.status||next.questionIndex!==state.room.questionIndex))stopAllAudio();if(state.room&&(next.questionIndex!==state.room.questionIndex||next.status==='lobby')){state.localChoice=null;state.lastWarnKey='';state.lastTimerExpiredKey=''}
-  state.room=next;state.mode=next.hostId===fb.uid?'host':next.players?.[fb.uid]?'player':'join';state.game=next.game;if(!skipPlayerRender&&!skipJoinRender)render();tickLive();
+  state.room=next;state.mode=next.hostId===fb.uid?'host':next.players?.[fb.uid]?'player':'join';state.game=next.game;if(!skipPlayerRender&&!skipJoinRender){render();if(state.mode==='player'&&isGuidedRoom(next)&&next.status==='playing'&&(!prior||!samePhase))scrollTop()}tickLive();
  },err=>toast('Live room error: '+err.message));
 }
 function tickLive(){
