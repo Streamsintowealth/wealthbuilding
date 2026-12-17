@@ -312,7 +312,7 @@ const shuffle = a=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(
 const config = window.WEALTHBUILDING_FIREBASE || {};
 const cloudConfigured = ['apiKey','authDomain','databaseURL','projectId','appId'].every(k=>config[k] && !config[k].includes('PASTE'));
 const fb = {sdk:null, auth:null, db:null, uid:null, ready:false, error:null, clockOffset:0};
-const state = {mode:'home', game:'credit', solo:null, soloLevel:'beginner', soloCount:10, roomCode:null, room:null, unsub:null, localChoice:null, lastQuestionKey:'', joinName:'', joining:false, submitBusy:false, hostBusy:false, lastWarnKey:'', lastTimerExpiredKey:'', hostConfigBusy:false, lastHostCommand:'',roomQrMode:'direct',playerOnly:false,assignedGame:null,guided:null};
+const state = {mode:'home', game:'credit', solo:null, soloLevel:'beginner', soloCount:10, roomCode:null, room:null, unsub:null, localChoice:null, lastQuestionKey:'', joinName:'', joining:false, submitBusy:false, hostBusy:false, lastWarnKey:'', lastTimerExpiredKey:'', hostConfigBusy:false, lastHostCommand:'',roomQrMode:'direct',playerOnly:false,assignedGame:null,guided:null,guidedCount:5,guidedMinutes:0};
 // These are the user's own Yay and Aww recordings from the classroom behavior tracker.
 // Inline MP3 audio keeps the update to two replacement files. No separate audio uploads needed.
 const CLASSROOM_SOUNDS = {
@@ -420,173 +420,302 @@ function playerGameCard(id){return gameCard(id,true)}
 function renderPlayerGames(){app.innerHTML=`<div class="welcome-shell"><section class="welcome-heading"><div class="section-kicker">Learn at your own pace</div><h1>Welcome to Wealthbuilding.</h1><p>Pick a game. No host or room code needed.</p></section><section class="games-grid">${Object.keys(games).map(playerGameCard).join('')}</section><p class="quiet-note">Practice with simulated money and build real-life skills.</p></div>`}
 function renderHome(){app.innerHTML=`<div class="welcome-shell"><section class="welcome-heading"><div class="section-kicker">Your financial game hub</div><h1>Welcome to Wealthbuilding.</h1><p>Build money confidence, one game at a time.</p><div class="button-row"><button class="btn btn-primary" data-act="solo-catalog">Play solo</button><button class="btn btn-ghost" data-act="join-screen">Join live game</button></div></section><div id="solo-games" class="welcome-section"><h2 class="section-title">Choose a money skill</h2><p class="section-sub">Start with guided play or choose a challenge.</p></div><section class="games-grid">${Object.keys(games).map(id=>gameCard(id)).join('')}</section><details class="welcome-tools"><summary>Solo QR codes &amp; classroom help</summary>${assignmentQRPanel()}<section class="permanent-qr-panel" aria-label="Permanent QR code for solo games"><div id="permanent-qr" class="qr-wrap qr-home"><span class="footnote">Generating QR…</span></div><div class="qr-home-text"><h2 class="section-title">All-games solo QR</h2><p>Optional: opens the full four-game solo picker. For live games, use the direct-room QR from the host screen.</p><p class="join-url"><a href="${safe(entryUrl())}">${safe(entryUrl())}</a></p><div class="button-row"><button class="btn btn-primary btn-sm" data-act="download-permanent-qr">Download QR (PNG)</button><button class="btn btn-ghost btn-sm" data-act="copy-permanent-link">Copy link</button><button class="btn btn-ghost btn-sm" data-act="guide">Live game help</button></div></div></section></details><p class="quiet-note">All money and scores are simulated for learning. Use nicknames in live games.</p></div>`;renderPermanentQR();for(const id of Object.keys(games))renderAssignmentQR(id)}
 function levelPicker(current,action='solo-level') {return `<div class="level-grid" role="group" aria-label="Choose your level">${Object.entries(LEVELS).map(([val,label])=>`<button class="level-option ${current===val?'chosen':''}" data-act="${action}" data-level="${val}" aria-pressed="${current===val}"><strong>${label}</strong><small>${val==='beginner'?'Plain language + easy numbers':val==='intermediate'?'Apply the ideas to real scenarios':'More steps + deeper decisions'}</small></button>`).join('')}</div>`}
-function renderGameIntro(){const g=games[state.game];app.innerHTML=`<div class="screen guided-screen">${state.assignedGame?'':'<button class="backlink" data-act="home">← All games</button>'}<section class="panel"><div class="guided-panel"><div class="guided-intro-title ${state.game}"><span class="game-symbol" aria-hidden="true">${g.theme}</span><div><h2>${safe(welcomeGames[state.game].title)}</h2><p>${safe(welcomeGames[state.game].desc)}</p></div></div><h3 class="guided-pick-title">How would you like to play?</h3><div class="path-card recommended"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🌱</span><div><h3>Learn by Doing</h3><p>Five real-life decisions. No math required.</p><span class="path-note">Start here · About 5 minutes</span></div></div><button class="btn btn-primary btn-wide" data-act="guided" data-game="${state.game}">Start guided play →</button></div><div class="path-card"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🏆</span><div><h3>Challenge Yourself</h3><p>Practice with quiz questions at your level.</p></div></div><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${state.game}">Choose a level →</button></div></div></section></div>`}
+function renderGameIntro(){const g=games[state.game];app.innerHTML=`<div class="screen guided-screen">${state.assignedGame?'':'<button class="backlink" data-act="home">← All games</button>'}<section class="panel"><div class="guided-panel"><div class="guided-intro-title ${state.game}"><span class="game-symbol" aria-hidden="true">${g.theme}</span><div><h2>${safe(welcomeGames[state.game].title)}</h2><p>${safe(welcomeGames[state.game].desc)}</p></div></div><h3 class="guided-pick-title">How would you like to play?</h3><div class="path-card recommended"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🌱</span><div><h3>Learn by Doing</h3><p>Real-life money decisions. No math required. Try to preserve or grow your money while covering your needs.</p><span class="path-note">Start here · Your pace</span></div></div>${guidedSetup()}<button class="btn btn-primary btn-wide" data-act="guided" data-game="${state.game}">Start guided play →</button></div><div class="path-card"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🏆</span><div><h3>Challenge Yourself</h3><p>Practice with quiz questions at your level.</p></div></div><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${state.game}">Choose a level →</button></div></div></section></div>`}
 function renderChallengeIntro(){const g=games[state.game];app.innerHTML=`<div class="screen"><button class="backlink" data-act="game" data-game="${state.game}">← Choose how to play</button><section class="panel"><div class="panel-header"><div><span class="tiny">${safe(g.tag)}</span><h2>${safe(g.title)}</h2></div><span style="font-size:39px">${g.theme}</span></div><div class="panel-body"><p class="intro-copy">${safe(welcomeGames[state.game].desc)} Choose your level and question count.</p><h3 class="compact-title">Your level</h3>${levelPicker(state.soloLevel)}<div class="settings-row"><label for="solo-count">Solo questions</label><select id="solo-count" data-setting="solo-count">${[5,10,15,20,30].map(n=>`<option value="${n}" ${n===state.soloCount?'selected':''}>${n} questions</option>`).join('')}</select></div><p class="footnote">You can change your level next time.</p><div class="button-row"><button class="btn btn-primary" data-act="solo" data-game="${state.game}">▶ Start ${safe(LEVELS[state.soloLevel])} solo</button></div></div></section></div>`}
 
-/* Guided money stories: five decisions, no timer, no score, no required calculation.
-   The questions in the existing challenge bank remain unchanged. */
-const GUIDED_START = {
- credit:{limit:1000,balance:100}, pause:{cash:180,saved:0,spent:0,reserved:0},
- emergency:{saved:200,target:500,repairDebt:0,place:''},
- budget:{income:1000,needs:0,wants:0,savings:0,needCost:500}
+/* The 40-event decks are grouped into eight short chapters. After the first
+   five decisions, each chapter begins with a paycheck; its remaining events
+   are shuffled using the journey's seed, so a replay is the same journey. */
+const E=(kind,name,amount=0,extra=0)=>({kind,name,amount,extra});
+const GUIDED_DECKS={
+ credit:[
+  E('creditWant','a new television',300),E('creditPay','extra card payment',100),E('creditNeed','groceries',100),E('payday','paycheck',225,100),E('creditWant','a phone upgrade',200),
+  E('payday','paycheck',450,150),E('creditNeed','required bus pass',65),E('creditWant','designer sneakers',125),E('creditPay','extra card payment',110),E('creditNeed','unexpected tire replacement',150),
+  E('payday','paycheck',420,125),E('creditWant','a game console',240),E('creditNeed','electric bill',90),E('creditPay','extra card payment',120),E('creditWant','a new watch',80),
+  E('payday','paycheck',480,150),E('creditNeed','an essential car repair',190),E('creditWant','concert tickets',160),E('creditPay','extra card payment',175),E('recover','outstanding bills',100),
+  E('payday','paycheck',460,150),E('creditWant','a premium headset',110),E('creditNeed','school supplies',75),E('creditWant','a new tablet',260),E('creditPay','extra card payment',150),
+  E('payday','paycheck',500,175),E('creditNeed','home internet bill',85),E('creditWant','an unplanned weekend trip',220),E('creditPay','extra card payment',200),E('creditNeed','a broken work shoe replacement',85),
+  E('payday','paycheck',440,125),E('creditWant','a luxury jacket',180),E('creditNeed','a plumbing repair',140),E('recover','outstanding bills',125),E('creditPay','extra card payment',125),
+  E('payday','paycheck',520,200),E('creditWant','an expensive speaker',145),E('creditNeed','your monthly transport pass',95),E('creditPay','extra card payment',225),E('creditWant','an optional furniture upgrade',180)
+ ],
+ pause:[
+  E('pauseWant','sneakers after a stressful day',40),E('pauseWant','a sale item you never planned to buy',30),E('pauseNeed','a required bus pass for work',20),E('payday','paycheck',120,25),E('pauseSave','future goals',20),
+  E('payday','paycheck',250,50),E('pauseWant','a takeout delivery when dinner is ready',35),E('pauseWant','a flash-sale jacket',75),E('pauseNeed','basic groceries',60),E('pauseSave','a future trip',40),
+  E('payday','paycheck',270,60),E('pauseWant','new headphones promoted online',80),E('pauseWant','an extra streaming bundle',28),E('pauseNeed','a necessary phone bill',45),E('pauseSave','an emergency cushion',50),
+  E('payday','paycheck',240,40),E('pauseWant','a discounted kitchen gadget',55),E('pauseNeed','new work shoes you actually need',70),E('pauseWant','a premium dessert order',22),E('recover','outstanding bills',50),
+  E('payday','paycheck',310,75),E('pauseWant','a limited-edition game',65),E('pauseWant','a clothing bundle because a friend bought one',95),E('pauseNeed','a household utility bill',75),E('pauseSave','a savings goal',50),
+  E('payday','paycheck',280,50),E('pauseWant','a product bought just to qualify for free shipping',35),E('pauseNeed','a necessary school supply',30),E('pauseWant','an unnecessary phone case',25),E('pauseSave','future bills',55),
+  E('payday','paycheck',260,60),E('pauseWant','a luxury candle advertised as a reward',42),E('pauseWant','an automatic bulk refill while you have enough',48),E('pauseNeed','a needed transit pass',65),E('recover','outstanding bills',60),
+  E('payday','paycheck',320,80),E('pauseWant','a new water bottle even though yours works',38),E('pauseWant','a last-minute VIP upgrade',100),E('pauseNeed','household essentials',75),E('pauseSave','your next savings milestone',75)
+ ],
+ emergency:[
+  E('emergencySave','your emergency fund',50),E('account','a place to keep emergency savings'),E('shock','a necessary car repair',120),E('payday','paycheck',200,60),E('planned','a regular annual bill',50),
+  E('payday','paycheck',350,75),E('shock','a plumbing repair after a leak',150),E('emergencySave','next month’s reserve',55),E('planned','a regular internet bill',60),E('emergencyWant','an optional concert ticket',85),
+  E('payday','paycheck',380,90),E('shock','a tire replacement needed for work',130),E('emergencySave','a larger cash cushion',80),E('planned','a planned transportation pass',65),E('emergencyWant','an unplanned new phone',180),
+  E('payday','paycheck',340,75),E('shock','a broken essential appliance',175),E('emergencySave','rebuilding after the repair',70),E('recover','outstanding bills',100),E('planned','a recurring utility bill',70),
+  E('payday','paycheck',400,100),E('shock','a small urgent home repair',145),E('emergencySave','your next safety-net milestone',90),E('planned','a scheduled household purchase',55),E('emergencyWant','a designer bag',160),
+  E('payday','paycheck',370,85),E('shock','a necessary laptop repair for work',125),E('emergencySave','a reserve for unexpected costs',75),E('planned','a routine insurance bill',80),E('emergencyWant','an optional entertainment upgrade',95),
+  E('payday','paycheck',410,100),E('shock','an urgent window repair',160),E('emergencySave','restoring your reserve',95),E('recover','outstanding bills',110),E('planned','a scheduled transport renewal',70),
+  E('payday','paycheck',450,125),E('shock','an unexpected heating repair',200),E('emergencySave','your long-term cushion',100),E('planned','a known monthly bill',95),E('emergencyWant','a last-minute weekend getaway',175)
+ ],
+ budget:[
+  E('planNeeds','rent, food and required bills',500),E('planWants','fun and optional purchases',300),E('planSavings','future goals',200),E('payday','paycheck',450,85),E('budgetBill','your required rent contribution',350),
+  E('payday','paycheck',450,90),E('planNeeds','next essential bills',180),E('budgetWant','an optional shopping trip',100),E('budgetBill','the electric bill',100),E('planSavings','a savings goal',70),
+  E('payday','paycheck',480,96),E('planWants','planned entertainment',120),E('budgetBill','required groceries',135),E('budgetWant','an unplanned phone accessory',55),E('planNeeds','a coming essential payment',110),
+  E('payday','paycheck',500,100),E('budgetBill','an unexpected transport repair',155),E('planSavings','your emergency fund',80),E('budgetWant','concert tickets',120),E('recover','outstanding bills',100),
+  E('payday','paycheck',460,92),E('planNeeds','the next rent contribution',210),E('budgetBill','the required utility bill',85),E('budgetWant','an unnecessary delivery',45),E('planWants','fun for the next weekend',100),
+  E('payday','paycheck',520,104),E('planSavings','future expenses',95),E('budgetBill','essential replacement work shoes',80),E('budgetWant','a premium gadget',150),E('planNeeds','basic food and transport',160),
+  E('payday','paycheck',490,98),E('budgetBill','a necessary household repair',145),E('planWants','a planned celebration',90),E('budgetWant','an unplanned upgrade',110),E('recover','outstanding bills',115),
+  E('payday','paycheck',550,110),E('planNeeds','upcoming essentials',200),E('budgetBill','a required family grocery bill',130),E('budgetWant','a flash-sale bundle',130),E('planSavings','your next financial goal',120)
+ ]
 };
-const GUIDED_HABIT={
- credit:'Before using your credit card, ask: can I afford to pay this back?',
- pause:'For an optional purchase, pause and decide when the excitement has passed.',
- emergency:'Set aside a little money regularly for unexpected expenses.',
- budget:'Give essential bills, savings and everyday spending a place in your plan.'
+const GUIDED_COUNTS=[5,10,15,20,30,40],GUIDED_TIMES=[0,5,10,15,20,30];
+const GUIDED_START={
+ credit:{cash:1000,savings:0,card:100,owed:0,needs:0,wants:0,limit:1000,target:0,place:''},
+ pause:{cash:1000,savings:0,card:0,owed:0,needs:0,wants:0,limit:0,target:0,place:''},
+ emergency:{cash:500,savings:200,card:0,owed:0,needs:0,wants:0,limit:0,target:500,place:''},
+ budget:{cash:1000,savings:0,card:0,owed:0,needs:0,wants:0,limit:0,target:0,place:''}
 };
-const GUIDED_TITLE={
- credit:'Watch your credit change',pause:'Pause before spending',
- emergency:'Build a safety net',budget:'Give your paycheck a plan'
+const GUIDED_HABIT={credit:'Borrow only what you can afford to repay.',pause:'Pause before optional spending; handle essentials when needed.',emergency:'Build a separate, accessible reserve for surprises.',budget:'Give essential bills, savings and everyday spending a place in your plan.'};
+const GUIDED_TITLE={credit:'Watch your credit change',pause:'Pause before spending',emergency:'Build a safety net',budget:'Give your paycheck a plan'};
+const HABITS={
+ credit:'Using credit responsibly',pause:'Pausing before optional purchases',bills:'Covering necessary expenses',payoff:'Reducing debt and unpaid bills',save:'Setting aside savings',protect:'Protecting an emergency fund',plan:'Planning where money goes'
 };
-const option=(label,good,patch,why)=>({label,good,patch,why});
-function unassigned(m){return m.income-m.needs-m.wants-m.savings}
-function coverNeeds(m){const gap=Math.max(0,m.needCost-m.needs),fromWants=Math.max(0,gap-unassigned(m));return {needs:m.needs+gap,wants:m.wants-fromWants}}
-function guidedScene(game,i,m){
- if(game==='credit'){
-  const pay=Math.min(100,m.balance),percent=Math.round(m.balance/m.limit*100);
-  const scenes=[
-   {prompt:'Your TV still works, but you see a new one for $300. What would you do?',options:[
-    option('Keep my current TV',true,{},'You avoided borrowing another $300. Your credit limit is not extra income.'),
-    option('Charge the new TV to my card',false,{balance:m.balance+300},'You now owe $300 more. Using more of your credit limit can affect your credit score.')]},
-   {prompt:'Your required card payment is already made. You have $100 available to pay extra. What would you do?',options:[
-    option('Pay up to $100 toward what I owe',true,{balance:m.balance-pay},'Your balance dropped by '+money(pay)+'. Paying down money borrowed lowers credit usage (called credit utilization).'),
-    option('Skip the extra payment',false,{},'Your balance stays the same. If you carry a balance, you may also owe interest.')]},
-   {prompt:'Groceries cost $100. You already set aside cash for them. How will you pay?',options:[
-    option('Use the money I set aside',true,{},'Your grocery money covers the cost without adding card debt.'),
-    option('Charge it and leave the balance unpaid',false,{balance:m.balance+100},'The card balance goes up by $100. A new charge is money you will need to repay.')]},
-   {prompt:m.balance>0?'After bills, you have enough to pay your remaining card balance. What would you do?':'You have paid off your card. What would you do next?',options:[
-    option(m.balance>0?'Pay off the remaining '+money(m.balance):'Keep the balance at $0',true,{balance:0},'You are using none of your credit limit. That is different from having extra income.'),
-    option('Charge another $100 for something I do not need',false,{balance:m.balance+100},'Your balance increased by $100. Having available credit does not mean you have more money to spend.')]},
-   {prompt:'Your card has available credit. A $200 upgrade is tempting. What will you do?',options:[
-    option('Leave my available credit unused',true,{},'You kept borrowing under control. Your credit usage is '+percent+'%. Credit scores depend on more than just this number.'),
-    option('Treat available credit like spending money',false,{balance:m.balance+200},'You borrowed another $200. Available credit is borrowing power, not income.')]}
-  ];return scenes[i];
- }
- if(game==='pause'){
-  const spend=(n)=>({cash:m.cash-n,spent:m.spent+n});
-  return [
-   {prompt:'You had a stressful day. A pair of $40 sneakers looks tempting, but you already have shoes.',options:[
-    option('Wait two days (48 hours) before deciding',true,{},'The $40 is still yours. Waiting gives the feeling time to pass.'),
-    option('Buy the sneakers right now',false,spend(40),'Your spending money dropped by $40. Buying something to change a feeling can get expensive.')]},
-   {prompt:'A $30 sale ends tonight. You never planned to buy this item.',options:[
-    option('Skip the sale',true,{},'Keeping $30 is different from spending $30 on something you did not need.'),
-    option('Buy it before the sale ends',false,spend(30),'You spent $30. A discount does not make an unplanned purchase free.')]},
-   {prompt:'Your $20 bus pass for work expires today. You need it tomorrow.',options:[
-    option('Buy the required bus pass now',true,spend(20),'The pause rule is for optional spending, not urgent needs. You used $20 for an essential expense.'),
-    option('Wait two days before buying it',false,{cash:m.cash-20,reserved:m.reserved+20},'You still need the pass, so $20 is set aside. Do not delay a necessary purchase just to follow the rule.')]},
-   {prompt:'After waiting two days, you realize you do not need a $25 entertainment subscription.',options:[
-    option('Skip the subscription',true,{},'You made a decision after the excitement passed. That gives your money room for other goals.'),
-    option('Subscribe anyway',false,spend(25),'The $25 is now spent. Recurring costs can add up over time.')]},
-   {prompt:'You have at least $20 of spending money left. You want to build savings.',options:[
-    option('Move $20 into savings',true,{cash:m.cash-20,saved:m.saved+20},'Now $20 is actually saved, not just left unspent.'),
-    option('Spend $20 on another unplanned treat',false,spend(20),'Your spending money fell again. Pausing lets you choose between a treat now and a goal later.')]}
-  ][i];
- }
- if(game==='emergency'){
-  return [
-   {prompt:'You have $200 saved. After paying your bills, you have an extra $50. What would you do?',options:[
-    option('Add $50 to my safety net',true,{saved:m.saved+50},'You have more money available for an unexpected expense. Small amounts build up.'),
-    option('Spend all $50 on something optional',false,{},'Your emergency savings did not grow. You can begin with a smaller amount next time.')]},
-   {prompt:'Where would you keep your emergency money so you can get to it when you need it?',options:[
-    option('An insured, easy-to-access savings account',true,{place:'Separate savings account'},'A high-yield savings account (HYSA) can pay interest while keeping money in savings. Check insurance, fees and access.'),
-    option('Mix it with my everyday spending money',false,{place:'Mixed with spending money'},'It may be easier to spend your emergency money by accident. Keeping it separate can help protect it.')]},
-   {prompt:'A necessary car repair costs $120. You have enough in your emergency fund.',options:[
-    option('Use $120 from emergency savings',true,{saved:m.saved-120},'Your fund helped cover a surprise expense without adding repair debt. This is what it is for.'),
-    option('Borrow $120 on my card and carry the debt',false,{repairDebt:m.repairDebt+120},'Your savings stayed put, but now you owe $120 for the repair and may owe interest.')]},
-   {prompt:'You have $60 left after this paycheck’s bills. Your $500 practice goal is still ahead.',options:[
-    option('Add $60 to my emergency fund',true,{saved:m.saved+60},'You are rebuilding your safety net. You do not have to reach the entire goal today.'),
-    option('Use all $60 for an unplanned purchase',false,{},'Your safety net stays the same. A regular savings habit can help you make progress.')]},
-   {prompt:'A regular $50 annual bill is due. You already have $50 set aside for it.',options:[
-    option('Use the money planned for the bill',true,{},'A predictable bill belongs in the regular budget. Your emergency savings stay ready for surprises.'),
-    option('Take $50 from my emergency fund instead',false,{saved:m.saved-50},'Your emergency fund shrank by $50 even though the bill was planned. Protect it for unexpected needs.')]}
-  ][i];
- }
- if(game==='budget'){
-  if(i===0)return {prompt:'You received $1,000 to use this month. Rent, food and required bills add up to $500.',options:[
-   option('Set aside the full $500 for needs',true,{needs:500},'Your essential bills are covered. In the 50/30/20 example, half of the money goes to needs.'),
-   option('Set aside $400 and leave $100 of bills uncovered',false,{needs:400},'You still have $100 of essential bills to cover. Planning needs first can prevent a shortfall.')]};
-  if(i===1)return {prompt:'You want money for fun, takeout and other optional purchases.',options:[
-   option('Set aside $300 for wants',true,{wants:300},'You made room for fun while leaving money for other goals. Thirty percent of $1,000 is $300.'),
-   option('Set aside $400 for wants',false,{wants:400},'More of the paycheck is planned for optional purchases. That leaves less money for saving or bills.')]};
-  if(i===2)return {prompt:'It is time to set money aside for future goals. Aim for $200 if possible.',options:[
-   option('Plan $200 for savings, adjusting wants if needed',true,{savings:200,wants:m.wants-Math.max(0,200-unassigned(m))},'You gave future goals a place in your budget. Twenty percent of $1,000 is $200.'),
-   option('Leave savings out of my plan',false,{savings:0},'Nothing is set aside for future goals yet. Saving even a small amount can be a useful first step.')]};
-  if(i===3)return {prompt:'Your essential transportation costs rose by $50. You now need $550 for essentials.',options:[
-   option('Cover the essential bills first',true,coverNeeds(m),'You adjusted your plan to cover your real needs. The 50/30/20 split is a guide, not a rule.'),
-   option('Leave my budget exactly as it was',false,{},'Some essential bills are still uncovered. A budget can change when life changes.')]};
-  if(i===4){const covered={...m,...coverNeeds(m)};return {prompt:'Before finishing, check whether bills are fully covered and any money is still unassigned.',options:[
-   option('Cover bills and put any unassigned money toward savings',true,{needs:covered.needs,wants:covered.wants,savings:covered.savings+unassigned(covered)},'Every dollar has a job, with essential bills covered. Your plan can change as your life changes.'),
-   option(unassigned(m)>0?'Put all unassigned money into wants':'Move $50 from savings to optional spending',false,unassigned(m)>0?{wants:m.wants+unassigned(m)}:{wants:m.wants+50,savings:m.savings-50},'More is planned for wants. Check your essential bills and future goals before making that change.')]};}
- }
- return null;
+function guidedDeck(game,seed){
+ const deck=GUIDED_DECKS[game];let x=seed>>>0;
+ const rnd=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};
+ const out=deck.slice(0,5);
+ for(let i=5;i<deck.length;i+=5){out.push(deck[i]);const group=deck.slice(i+1,i+5);for(let j=group.length-1;j>0;j--){const t=Math.floor(rnd()*(j+1));[group[j],group[t]]=[group[t],group[j]]}out.push(...group)}
+ return out;
 }
-const GUIDED_STEPS=5;
+function guidedNet(m){return m.cash+m.savings+m.needs+m.wants-m.card-m.owed}
+function guidedAssets(m){return m.cash+m.savings+m.needs+m.wants}
+function fundMove(m,from,to,n){const x=Math.max(0,Math.min(n,m[from]));return {model:{...m,[from]:m[from]-x,[to]:m[to]+x},amount:x}}
+function fundFrom(m,fields,to,n){let model={...m},left=n;for(const k of fields){const r=fundMove(model,k,to,left);model=r.model;left-=r.amount}return {model,amount:n-left}}
+function drawFunds(m,amount,fields){let left=amount;const model={...m};for(const k of fields){const n=Math.min(left,model[k]);model[k]-=n;left-=n}return {model,short:left,paid:amount-left}}
+function requiredPayment(m,amount,fields,allowCard=false){
+ const r=drawFunds(m,amount,fields);let left=r.short,card=0;
+ if(allowCard){card=Math.min(left,Math.max(0,r.model.limit-r.model.card));r.model.card+=card;left-=card}
+ r.model.owed+=left;return {...r,short:left,card};
+}
+function optionalBuy(m,amount,fields){
+ if(fields.reduce((s,k)=>s+m[k],0)<amount)return {model:{...m},why:'There is not enough in the money available for this purchase. It was not made.'};
+ return {model:drawFunds(m,amount,fields).model,why:'You spent '+money(amount)+'. That money is no longer available for other goals.'};
+}
+function cardCharge(m,amount){const available=m.limit-m.card;if(amount>available)return {model:{...m},why:'The purchase exceeds your available credit. It was not made.'};return {model:{...m,card:m.card+amount},why:'You borrowed '+money(amount)+' more. The card balance increased; that money still has to be repaid.'}}
+function settleBalance(m,n,field){let amount=Math.min(n,m.cash,m[field]);return {model:{...m,cash:m.cash-amount,[field]:m[field]-amount},amount}}
+const choice=(label,good,model,why,habit)=>({label,good,model,why,habit});
+function guidedScene(game,event,m){
+ const {kind,name,amount:a,extra}=event;const price=money(a),skip=()=>({...m});
+ const spendFields=game==='budget'?['wants','cash']:['cash'];
+ const spend=()=>optionalBuy(m,a,spendFields);
+ if(kind==='creditWant'){
+  const c=cardCharge(m,a);
+  return {prompt:'You are tempted by '+name+' for '+price+'. It is optional.',options:[choice('Wait and keep my current money',true,skip(),'You avoided adding '+price+' of optional debt. Available credit is not income.','credit'),choice('Charge '+price+' to my credit card',false,c.model,c.why,'credit')]};
+ }
+ if(kind==='creditNeed'){
+  const cash=requiredPayment(m,a,['cash','savings'],true);
+  const charge=requiredPayment(m,a,[],true);
+  const goodCharge=m.cash<a&&charge.short===0;
+  const extraCash=cash.short?' An unpaid '+money(cash.short)+' remains.':cash.card?' '+money(cash.card)+' had to go on the card.':' You covered the expense without new card debt.';
+  return {prompt:'You need to pay '+price+' for '+name+'.',options:[choice('Use available money first',true,cash.model,'You covered what you could from cash or savings.'+extraCash,'bills'),choice('Use the credit card first',goodCharge,charge.model,charge.short?'Your card could not cover everything. '+money(charge.short)+' is still owed.':'You added '+money(charge.card)+' to the card balance. Borrowing for a need may be necessary, but plan repayment.','credit')]};
+ }
+ if(kind==='creditPay'){
+  const r=settleBalance(m,a,'card'),can=r.amount>0;
+  return {prompt:can?'After other planned expenses, you can pay up to '+money(r.amount)+' toward your card.':'There is no extra card payment to make from your available cash right now.',options:[
+   choice(can?'Pay '+money(r.amount)+' toward my card':'Keep money available for the next bill',true,r.model,can?'Your debt fell by '+money(r.amount)+'. Because you paid back money already borrowed, your overall money position stayed the same.':'You have no extra payment to make right now.','payoff'),
+   choice(can?'Keep the cash and skip this extra payment':'Set aside extra money for future bills',!can||m.cash<a,can?skip():fundMove(m,'cash','savings',Math.min(25,m.cash)).model,can?'Your balance stays the same. Keeping cash for essential bills may make sense; carrying debt may cost interest.':'Keeping a little money aside can help later.','payoff')]};
+ }
+ if(kind==='pauseWant'){
+  const b=spend();return {prompt:'You see '+name+' for '+price+'. It is not essential.',options:[choice('Pause for two days and leave it for now',true,skip(),'You did not spend '+price+' on this purchase today. Waiting gives you time to decide.','pause'),choice('Buy it now for '+price,false,b.model,b.why,'pause')]};
+ }
+ if(kind==='pauseNeed'||kind==='planned'||kind==='budgetBill'){
+  const fields=game==='budget'?['needs','cash','wants','savings']:['cash','savings'];
+  const paid=requiredPayment(m,a,fields);
+  if(kind==='planned'){
+   const reserve=requiredPayment(m,a,['savings','cash']);
+   return {prompt:'A predictable expense is due: '+name+' costs '+price+'.',options:[
+    choice('Pay from everyday money first',true,paid.model,paid.short?'You paid what you could. '+money(paid.short)+' is still owed.':'You covered the planned expense. Keeping predictable bills separate can protect your reserve.','bills'),
+    choice('Use emergency savings first',m.cash<a,reserve.model,'You used your emergency reserve for part or all of a predictable cost. '+(reserve.short?money(reserve.short)+' remains unpaid.':'Try to plan regular bills in advance when you can.'),'protect')]};
+  }
+  return {prompt:'An essential expense is due: '+name+' costs '+price+'.',options:[choice('Handle this necessary expense now',true,paid.model,paid.short?'You paid what you could. '+money(paid.short)+' remains unpaid; a real bill does not disappear.':'You covered an essential expense. That is healthy spending, not a mistake.','bills'),choice('Put the bill off',false,{...m,owed:m.owed+a},'You kept cash today, but now '+price+' is still owed. Your overall money position reflects the unpaid bill.','bills')]};
+ }
+ if(kind==='pauseSave'||kind==='emergencySave'||kind==='planSavings'){
+  const r=kind==='planSavings'?fundFrom(m,['cash','wants'],'savings',a):fundMove(m,'cash','savings',a);
+  const b=optionalBuy(m,a,spendFields);
+  return {prompt:(kind==='planSavings'&&a===200?'Try to set aside $200 of your starting paycheck for savings and future goals.':'You want to set aside '+price+' for '+name+'. What will you do with money available today?'),options:[choice(r.amount?'Move '+money(r.amount)+' into savings':'Wait for money to become available',true,r.model,r.amount?'You moved available money into savings. Your total money did not shrink; your future goal is better protected.':'There is no available cash to move right now. Keep your goal for the next paycheck.','save'),choice('Use '+price+' for an optional purchase',false,b.model,b.why,'save')]};
+ }
+ if(kind==='account'){
+  return {prompt:'Where would you keep money reserved for emergencies?',options:[choice('Separate, insured and accessible savings',true,{...m,place:'Separate savings'},'An accessible, insured savings account can help keep emergency money apart from everyday spending. A high-yield savings account may earn interest.','protect'),choice('Mix it with everyday spending money',false,{...m,place:'Mixed with spending money'},'Mixing the money makes accidental spending easier. A separate reserve can help you protect it.','protect')]};
+ }
+ if(kind==='shock'){
+  const paid=requiredPayment(m,a,['savings','cash']);const saveSpent=m.savings-paid.model.savings;
+  return {prompt:'Life happens: '+name+' costs '+price+'. It is an unexpected necessary expense.',options:[choice('Use my emergency money first',true,paid.model,(saveSpent?'Your reserve covered '+money(saveSpent)+'. ':'Your reserve is empty. ')+(paid.short?money(paid.short)+' remains owed; you can rebuild when more money comes in.':'You used the safety net for its purpose. Rebuild it over time.'),'protect'),choice('Keep savings untouched and owe the repair bill',false,{...m,owed:m.owed+a},'Your savings did not fall yet, but '+price+' is still owed. A reserve is there to help with necessary surprises.','protect')]};
+ }
+ if(kind==='emergencyWant'){
+  const b=optionalBuy(m,a,['cash']);
+  return {prompt:'You see '+name+' for '+price+'. It is optional.',options:[choice('Keep my emergency money protected',true,skip(),'You did not need to use your safety net for an optional purchase.','protect'),choice('Buy it from everyday cash',m.cash>=a&&m.savings>=m.target,b.model,b.why+' Your emergency fund stays separate.','protect')]};
+ }
+ if(kind==='planNeeds'||kind==='planWants'){
+  const field=kind==='planNeeds'?'needs':'wants',sources=kind==='planNeeds'?['cash','wants']:['cash'],r=fundFrom(m,sources,field,a),lower=fundFrom(m,sources,field,Math.floor(a/2));
+  return {prompt:(kind==='planNeeds'&&a===500?'Start with half of your $1,000 paycheck: plan $500 for needs.':kind==='planWants'&&a===300?'Next, try $300 of your starting paycheck for wants.':'Plan '+price+' for '+name+'.'),options:[choice(r.amount?'Set aside '+money(r.amount)+' now':'Keep my existing plan for now',true,r.model,r.amount?'You assigned money to '+field+'. It is still your money until you spend it.':'No available cash is left to assign. Review your existing buckets or wait for the next paycheck.','plan'),choice(r.amount===lower.amount?'Review the plan at the next paycheck':'Set aside only '+money(lower.amount)+' for now',field==='wants'||r.amount===lower.amount,r.amount===lower.amount?skip():lower.model,r.amount===lower.amount?'Keep the plan flexible until you have money available.':field==='needs'?'You planned less for essentials. Check whether your required bills will be fully covered.':'A smaller wants bucket leaves money available for other goals.','plan')]};
+ }
+ if(kind==='budgetWant'){
+  const b=optionalBuy(m,a,['wants','cash']),within=m.wants>=a;
+  return {prompt:'You want '+name+' for '+price+'. Your wants bucket has '+money(m.wants)+'.',options:[choice('Keep the money for later',true,skip(),'You kept room in the budget for other priorities.','plan'),choice('Buy it using available wants or unassigned money',within,b.model,within?'You paid from money already planned for wants. Optional spending can fit a healthy budget.':b.why+' Check essentials and savings before using unassigned money.','plan')]};
+ }
+ if(kind==='payday'){
+  const incoming={...m,cash:m.cash+a};let helpful={...incoming},n=0,habit='save',label='',why='';
+  if(m.owed>0){let r=settleBalance(incoming,Math.max(extra,100),'owed');helpful=r.model;n=r.amount;label='Put '+money(n)+' toward unpaid bills';why='You received '+price+' and reduced unpaid bills by '+money(n)+'.';habit='payoff'}
+  else if(game==='credit'&&m.card>0){let r=settleBalance(incoming,extra,'card');helpful=r.model;n=r.amount;label='Put '+money(n)+' toward my card';why='You received '+price+' and reduced card debt by '+money(n)+'.';habit='payoff'}
+  else if(game==='budget'){let r=fundMove(incoming,'cash','needs',extra);helpful=r.model;n=r.amount;label='Set aside '+money(n)+' for essentials';why='The paycheck added '+price+'. You gave part of it a job before spending.';habit='plan'}
+  else {let r=fundMove(incoming,'cash','savings',extra);helpful=r.model;n=r.amount;label='Save '+money(n)+' from this paycheck';why='The paycheck added '+price+'. You set aside money before spending.'}
+  const b=optionalBuy(incoming,extra,['cash']);
+  return {prompt:'Payday! You receive '+price+' after tax. What will you do with part of it?',options:[choice(label,true,helpful,why,habit),choice('Spend '+money(extra)+' on an unplanned treat',false,b.model,'You received '+price+' and spent '+money(extra)+' on something optional. Check whether bills and goals are covered first.',habit)]};
+ }
+ if(kind==='recover'){
+  const r=settleBalance(m,a,'owed'),s=fundMove(m,'cash','savings',a);
+  return {prompt:m.owed?'You still owe '+money(m.owed)+' on unpaid bills. You have a chance to catch up.':'You have no unpaid bills. You can build a little more savings.',options:[choice(m.owed?(r.amount?'Pay '+money(r.amount)+' toward what I owe':'Make a plan to catch up at payday'):(s.amount?'Move '+money(s.amount)+' into savings':'Wait for my next paycheck'),true,m.owed?r.model:s.model,m.owed?'You reduced the unpaid amount by '+money(r.amount)+'. A repayment does not reduce your overall money position twice.':'You preserved the money for future needs.','payoff'),choice('Leave the money available for now',!m.owed,skip(),m.owed?'The amount owed is still there. Keeping cash for necessities may help, but make a plan to catch up.':'You kept your cash available. Choose a goal when you are ready.','payoff')]};
+ }
+ throw Error('Unknown guided event: '+kind);
+}
+
 function guidanceRoute(game){return state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?'?play=solo&game='+encodeURIComponent(game):'?game='+encodeURIComponent(game)}
-function startGuided(game){
+function guidedSetup(){
+ return `<div class="guided-setup"><label for="guided-count">Decisions<select id="guided-count" data-setting="guided-count">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${state.guidedCount===n?'selected':''}>${n} decisions</option>`).join('')}</select></label><label for="guided-minutes">Total play time<select id="guided-minutes" data-setting="guided-minutes">${GUIDED_TIMES.map(n=>`<option value="${n}" ${state.guidedMinutes===n?'selected':''}>${n?n+' minutes':'Untimed'}</option>`).join('')}</select></label></div>`;
+}
+function startGuided(game,replay=false){
  game=state.assignedGame||game;if(!Object.hasOwn(GUIDED_START,game))return;
- stopAllAudio();leaveRoom();state.mode='guided';state.game=game;state.guided={index:0,model:{...GUIDED_START[game]},result:null,before:null};
+ const last=state.guided,repeat=replay&&last?.game===game;
+ const count=repeat?last.count:GUIDED_COUNTS.includes(state.guidedCount)?state.guidedCount:5;
+ const minutes=repeat?last.minutes:GUIDED_TIMES.includes(state.guidedMinutes)?state.guidedMinutes:0;
+ const seed=repeat?last.seed:(Math.floor(Math.random()*4294967296)>>>0);
+ const model={...GUIDED_START[game]},start=guidedNet(model);
+ stopAllAudio();leaveRoom();state.mode='guided';state.game=game;
+ state.guided={game,index:0,count,minutes,seed,deck:guidedDeck(game,seed).slice(0,count),model,start,result:null,before:null,animateFrom:null,history:[{value:start}],startedAt:Date.now(),deadline:minutes?Date.now()+minutes*60000:0,finished:false,expired:false};
  setRoute(guidanceRoute(game));render();scrollTop();focusGuided();
 }
-function guidedChoose(choice){
- const s=state.guided;if(state.mode!=='guided'||!s||s.result||s.index>=GUIDED_STEPS)return;
- const scene=guidedScene(state.game,s.index,s.model),o=scene?.options[choice];if(!o)return;
- stopAllAudio();s.before={...s.model};s.model={...s.model,...o.patch};s.result={good:o.good,why:o.why,label:o.label};
- playAnswerSound(o.good);render();focusGuided(true);
+function guidedSeconds(s){return s.deadline?Math.max(0,Math.ceil((s.deadline-Date.now())/1000)):null}
+function timeString(s){const n=guidedSeconds(s);return n===null?'Untimed':Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+function finishGuided(expired=false){
+ const s=state.guided;if(state.mode!=='guided'||!s||s.finished)return;
+ stopAllAudio();s.finished=true;s.expired=expired;s.animateFrom=null;
+ render();scrollTop();focusGuided();
+}
+function guidedExpired(){
+ const s=state.guided;if(state.mode!=='guided'||!s||s.finished)return true;
+ if(s.deadline&&Date.now()>=s.deadline){finishGuided(true);return true}return false;
+}
+function tickGuided(){
+ const s=state.guided;if(state.mode!=='guided'||!s||s.finished||!s.deadline)return;
+ if(guidedExpired())return;
+ const el=document.getElementById('guided-time');if(el&&el.textContent!==timeString(s))el.textContent=timeString(s);
+}
+function guidedChoose(i){
+ const s=state.guided;if(guidedExpired()||s.result||s.index>=s.count)return;
+ const scene=guidedScene(state.game,s.deck[s.index],s.model),o=scene?.options[i];if(!o)return;
+ stopAllAudio();s.before={...s.model};s.animateFrom=s.before;s.model={...o.model};s.result={good:o.good,why:o.why,label:o.label,habit:o.habit};
+ s.history.push({value:guidedNet(s.model),label:o.label,habit:o.habit,good:o.good,delta:guidedNet(s.model)-guidedNet(s.before)});
+ playAnswerSound(o.good);render();scrollTop();focusGuided(true);
 }
 function guidedRetry(){
- const s=state.guided;if(state.mode!=='guided'||!s?.result||!s.before)return;
- stopAllAudio();s.model={...s.before};s.result=null;s.before=null;render();focusGuided();
+ const s=state.guided;if(guidedExpired()||!s.result||!s.before)return;
+ stopAllAudio();s.animateFrom={...s.model};s.model={...s.before};s.result=null;s.before=null;s.history.pop();render();focusGuided();
 }
 function guidedNext(){
- const s=state.guided;if(state.mode!=='guided'||!s?.result)return;
- stopAllAudio();s.index++;s.result=null;s.before=null;
- if(state.game==='budget'&&s.index===3)s.model.needCost=550;
- render();scrollTop();focusGuided();
+ const s=state.guided;if(guidedExpired()||!s.result)return;
+ stopAllAudio();s.index++;s.result=null;s.before=null;s.animateFrom=null;
+ if(s.index>=s.count){finishGuided(false);return}render();scrollTop();focusGuided();
 }
 function focusGuided(result=false){
  const target=app.querySelector?.(result?'#guided-result':'#guided-heading');try{target?.focus({preventScroll:true})}catch{}
- if(result&&target){try{target.scrollIntoView({block:'nearest',behavior:'auto'})}catch{}}
+
 }
+function simMoney(n){return n<0?'−'+money(-n):money(n)}
+function simDelta(n){return n>0?'+'+money(n):n<0?'−'+money(-n):'No change'}
 function metric(label,value){return `<div class="guided-metric"><span>${safe(label)}</span><strong>${safe(value)}</strong></div>`}
-function guidedBar(segments){
- const total=segments.reduce((sum,x)=>sum+x.value,0)||1;
- return `<div class="guided-bar" aria-hidden="true">${segments.filter(x=>x.value>0).map(x=>`<span class="guided-seg ${x.color}" style="flex:${x.value/total}"></span>`).join('')}</div><div class="guided-legend">${segments.map(x=>`<span><i class="${x.color}" aria-hidden="true"></i>${safe(x.label)} <b>${money(x.value)}</b></span>`).join('')}</div>`;
+// Widths and left offsets animate from the previous model after each choice or undo,
+// even though the application re-renders its HTML. Reduced-motion users get the final value.
+function guidedBar(segments,oldSegments=null){
+ const total=segments.reduce((sum,x)=>sum+x.value,0)||1,oldTotal=oldSegments?.reduce((sum,x)=>sum+x.value,0)||1;
+ let x=0,oldX=0;
+ const bars=segments.map((seg,i)=>{const start=oldSegments?oldX/oldTotal*100:x/total*100;const oldWidth=oldSegments?oldSegments[i].value/oldTotal*100:seg.value/total*100;
+  const end=x/total*100,width=seg.value/total*100;x+=seg.value;if(oldSegments)oldX+=oldSegments[i].value;
+  return `<span class="sim-segment ${seg.color} ${oldSegments?'sim-animate':''}" style="--left-start:${start.toFixed(4)}%;--left-end:${end.toFixed(4)}%;--width-start:${oldWidth.toFixed(4)}%;--width-end:${width.toFixed(4)}%"></span>`}).join('');
+ return `<div class="guided-bar sim-stacked" aria-hidden="true">${bars}</div><div class="guided-legend">${segments.map(x=>`<span><i class="${x.color}" aria-hidden="true"></i>${safe(x.label)} <b>${money(x.value)}</b></span>`).join('')}</div>`;
 }
-function guidedVisual(game,m,before=null){
+function guidedNetMeter(s,from){
+ const n=guidedNet(s.model),old=from?guidedNet(from):n,delta=n-s.start;
+ const max=Math.max(1,s.start*1.35,...s.history.map(h=>h.value*1.10),old*1.10,n*1.10);
+ const pos=v=>Math.max(0,Math.min(100,100*v/max));
+ const status=delta>0?'up':delta<0?'down':'even';
+ return `<div class="sim-position"><div class="sim-net-head"><div><span class="sim-label">Money after debt</span><strong class="sim-net-number">${simMoney(n)}</strong></div><div class="sim-net-start"><span>Started with</span><b>${simMoney(s.start)}</b></div></div><div class="sim-net-track" aria-hidden="true"><span class="sim-net-fill ${status} ${from?'sim-animate':''}" style="--width-start:${pos(old).toFixed(4)}%;--width-end:${pos(n).toFixed(4)}%"></span><i class="sim-start-marker" style="left:${pos(s.start).toFixed(4)}%" title="Starting money"></i></div><div class="sim-net-footer"><span class="sim-delta ${status}">${delta===0?'At your starting amount':simDelta(delta)+' since start'}</span><span class="sim-explain">All cash + savings − debt</span></div>${from&&old!==n?`<p class="sim-this-move">This decision: <b>${simDelta(n-old)}</b></p>`:''}</div>`;
+}
+function guidedSegments(game,m){
+ if(game==='credit')return [{label:'Borrowed',value:m.card,color:'g-blue'},{label:'Available credit',value:m.limit-m.card,color:'g-muted'}];
+ if(game==='emergency')return [{label:'Saved',value:m.savings,color:'g-green'},{label:'Still to goal',value:Math.max(0,m.target-m.savings),color:'g-muted'}];
+ if(game==='budget')return [{label:'Needs',value:m.needs,color:'g-green'},{label:'Wants',value:m.wants,color:'g-gold'},{label:'Savings',value:m.savings,color:'g-blue'},{label:'Unassigned',value:m.cash,color:'g-muted'}];
+ return [{label:'Spending money',value:m.cash,color:'g-green'},{label:'Savings',value:m.savings,color:'g-blue'}];
+}
+function guidedVisual(game,s,from=null){
+ const m=s.model;
+ let headline='',metrics='',foot='';
  if(game==='credit'){
-  const pct=Math.round(m.balance/m.limit*100),used=m.balance,free=m.limit-used;
-  return `<div class="guided-money" aria-label="Your practice credit card"><div class="guided-metrics">${metric('Money borrowed',money(used))}${metric('Credit limit',money(m.limit))}</div><div class="guided-meter-label"><strong>Credit used: ${pct}%</strong>${before&&before.balance!==used?`<span>Before: ${Math.round(before.balance/m.limit*100)}%</span>`:''}</div>${guidedBar([{label:'Borrowed',value:used,color:'g-blue'},{label:'Available',value:free,color:'g-muted'}])}<p class="guided-foot">Available credit is not extra income.</p></div>`;
+  headline='Credit used (utilization): '+Math.round(m.card/m.limit*100)+'%';
+  metrics=metric('Cash available',money(m.cash))+metric('Card balance',money(m.card));
+  foot='Credit limit: '+money(m.limit)+(m.savings?' · Savings: '+money(m.savings):'');
+ }else if(game==='emergency'){
+  headline='Emergency fund · '+money(m.target)+' practice goal';
+  metrics=metric('Everyday cash',money(m.cash))+metric('Emergency savings',money(m.savings));
+  foot=m.place?'Kept in: '+m.place:'';
+ }else if(game==='budget'){
+  headline='Your available money by bucket';
+  metrics='';
+  foot='50/30/20 is a starting guide: needs, wants, savings. Assigned money is still yours until spent.';
+ }else{
+  headline='Your spending and saving money';
+  metrics=metric('Spending money left',money(m.cash))+metric('Savings',money(m.savings));
  }
- if(game==='pause'){
-  return `<div class="guided-money"><div class="guided-metrics">${metric('Spending money left',money(m.cash))}${metric('Moved to savings',money(m.saved))}</div>${guidedBar([{label:'Cash left',value:m.cash,color:'g-green'},{label:'Saved',value:m.saved,color:'g-blue'},{label:'Spent or reserved',value:m.spent+m.reserved,color:'g-gold'}])}${m.reserved?'<p class="guided-foot">Includes $20 reserved for the needed bus pass.</p>':''}</div>`;
- }
- if(game==='emergency'){
-  const remaining=Math.max(0,m.target-m.saved);
-  return `<div class="guided-money"><div class="guided-metrics">${metric('Emergency money',money(m.saved))}${metric('Practice goal',money(m.target))}</div>${guidedBar([{label:'Saved',value:m.saved,color:'g-green'},{label:'Still to save',value:remaining,color:'g-muted'}])}${m.repairDebt?`<p class="guided-foot"><strong>Repair debt: ${money(m.repairDebt)}</strong></p>`:''}${m.place?`<p class="guided-foot">Where it is kept: ${safe(m.place)}</p>`:''}</div>`;
- }
- const missing=Math.max(0,m.needCost-m.needs);
- return `<div class="guided-money"><div class="guided-metrics">${metric('Monthly paycheck',money(m.income))}${metric('Not assigned yet',money(unassigned(m)))}</div>${guidedBar([{label:'Needs',value:m.needs,color:'g-green'},{label:'Wants',value:m.wants,color:'g-gold'},{label:'Savings',value:m.savings,color:'g-blue'},{label:'Unassigned',value:unassigned(m),color:'g-muted'}])}<p class="guided-foot ${missing?'needs-uncovered':''}">${missing?`Essentials still to cover: ${money(missing)}`:'Essential bills are covered.'}</p></div>`;
+ return guidedNetMeter(s,from)+`<div class="guided-money ${game==='budget'?'sim-budget-money':''}">${metrics?`<div class="guided-metrics">${metrics}</div>`:''}<div class="guided-meter-label"><strong>${safe(headline)}</strong></div>${guidedBar(guidedSegments(game,m),from?guidedSegments(game,from):null)}${m.owed?`<p class="guided-foot needs-uncovered"><strong>Unpaid bills: ${money(m.owed)}</strong></p>`:''}${foot?`<p class="guided-foot">${safe(foot)}</p>`:''}</div>`;
 }
 function guidedOptionOrder(index){return index%2?[1,0]:[0,1]}
+function guidedSummary(s){
+ if(s.history.length===1)return {strongest:'You have not made a decision yet',opportunity:'Try an untimed journey and explore at your own pace'};
+ const counts={};for(const h of s.history.slice(1)){const c=counts[h.habit]||(counts[h.habit]={good:0,learning:0});c[h.good?'good':'learning']++}
+ const ordered=Object.entries(counts);
+ const strongest=ordered.filter(([,c])=>c.good>0).sort((a,b)=>b[1].good-a[1].good)[0]?.[0];
+ const opportunity=ordered.filter(([,c])=>c.learning>0).sort((a,b)=>b[1].learning-a[1].learning)[0]?.[0];
+ return {strongest: strongest?HABITS[strongest]:'Exploring the choices and their consequences',opportunity:opportunity?HABITS[opportunity]:'Keep practicing these habits in new situations'};
+}
 function guidedNarration(){
- const s=state.guided;if(!s)return '';
- if(s.index>=GUIDED_STEPS)return 'You completed five money decisions. '+GUIDED_HABIT[state.game];
- const scene=guidedScene(state.game,s.index,s.result?s.before:s.model);
- const m=s.model, summary=state.game==='credit'?money(m.balance)+' borrowed out of '+money(m.limit)+' credit limit. '+Math.round(m.balance/m.limit*100)+' percent used.':state.game==='pause'?money(m.cash)+' spending money left, '+money(m.saved)+' moved to savings.':state.game==='emergency'?money(m.saved)+' emergency money saved toward '+money(m.target)+'.':money(m.needs)+' for needs, '+money(m.wants)+' for wants, '+money(m.savings)+' for savings, '+money(unassigned(m))+' not assigned yet. '+money(Math.max(0,m.needCost-m.needs))+' of essential bills still to cover.';
- return s.result?summary+' '+s.result.why:summary+' '+scene.prompt+' Choices: '+guidedOptionOrder(s.index).map(i=>scene.options[i].label).join('. ');
+ const s=state.guided;if(!s)return '';const m=s.model,net=guidedNet(m);
+ const summary='Money after debt: '+simMoney(net)+'. Starting money: '+simMoney(s.start)+'. '+(m.owed?money(m.owed)+' in unpaid bills. ':'')+(state.game==='credit'?money(m.card)+' borrowed on a '+money(m.limit)+' limit. '+money(m.cash)+' cash available.':state.game==='pause'?money(m.cash)+' cash available and '+money(m.savings)+' saved.':state.game==='emergency'?money(m.savings)+' emergency savings toward '+money(m.target)+'.':money(m.needs)+' planned for needs, '+money(m.wants)+' for wants, '+money(m.savings)+' for savings, and '+money(m.cash)+' unassigned.');
+ if(s.finished){const r=guidedSummary(s);return summary+' You completed '+(s.history.length-1)+' decisions. Strongest habit: '+r.strongest+'. Opportunity: '+r.opportunity+'. '+GUIDED_HABIT[state.game]}
+ const scene=guidedScene(state.game,s.deck[s.index],s.result?s.before:s.model);
+ return summary+' '+(s.result?s.result.why:scene.prompt+' Choices: '+guidedOptionOrder(s.index).map(i=>scene.options[i].label).join('. '));
+}
+function drawGuidedChart(s){
+ const canvas=document.getElementById('guided-chart');if(!canvas?.getContext)return;
+ let c;try{c=canvas.getContext('2d')}catch{return}if(!c)return;
+ const vals=s.history.map(h=>h.value),w=canvas.width,h=canvas.height,pad=20;
+ const lo=Math.min(...vals),hi=Math.max(...vals),padding=Math.max(25,(hi-lo)*.14),min=lo-padding,max=hi+padding;
+ const X=i=>pad+(w-pad*2)*(vals.length===1?0:i/(vals.length-1)),Y=v=>h-pad-(h-pad*2)*(v-min)/(max-min);
+ c.clearRect(0,0,w,h);c.lineWidth=1;c.strokeStyle='#d7e4d9';c.setLineDash([5,5]);c.beginPath();c.moveTo(pad,Y(s.start));c.lineTo(w-pad,Y(s.start));c.stroke();c.setLineDash([]);
+ c.strokeStyle=vals.at(-1)>=s.start?'#237c53':'#ad6732';c.lineWidth=4;c.lineJoin='round';c.lineCap='round';c.beginPath();vals.forEach((v,i)=>i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v)));c.stroke();
+ c.fillStyle=c.strokeStyle;for(const i of new Set([0,vals.length-1])){c.beginPath();c.arc(X(i),Y(vals[i]),5,0,Math.PI*2);c.fill()}
 }
 function renderGuided(){
  const s=state.guided,game=state.game;if(!s)return;
- const completed=s.index>=GUIDED_STEPS;
  const back=`<button class="backlink" data-act="game" data-game="${game}">← Choose how to play</button>`;
- if(completed){
-  app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-finish"><div class="guided-celebrate" aria-hidden="true">🎉</div><h2 id="guided-heading" tabindex="-1">You made five money decisions!</h2><p>Your practice result</p></div>${guidedVisual(game,s.model)}<div class="guided-habit"><strong>One habit to take with you</strong><p>${safe(GUIDED_HABIT[game])}</p></div>${readButton()}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided" data-game="${game}">Practice again</button><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${game}">Challenge yourself</button></div><p class="guided-foot">Practice money only. Real life may be different.</p></div></section></div>`;return;
+ if(s.finished){
+  const n=s.history.length-1,r=guidedSummary(s),delta=guidedNet(s.model)-s.start;
+  app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-finish"><div class="guided-celebrate" aria-hidden="true">🎉</div><h2 id="guided-heading" tabindex="-1">Your financial journey</h2><p>${s.expired?'Time is up. ':''}${n} of ${s.count} decisions completed.</p></div>${guidedVisual(game,s)}<div class="sim-chart"><h3>Your money over time</h3><canvas id="guided-chart" width="620" height="180" role="img" aria-label="${safe('Money after debt started at '+simMoney(s.start)+' and finished at '+simMoney(guidedNet(s.model))+'. '+(delta===0?'No net change.':simDelta(delta)+' overall.'))}">See the start and finish amounts below.</canvas><div class="sim-chart-labels"><span>Start<br><b>${simMoney(s.start)}</b></span><span>Finish<br><b>${simMoney(guidedNet(s.model))}</b></span></div><p class="guided-foot">The dashed line marks your starting money. Necessary spending is not a failure.</p></div><div class="guided-habit sim-reflection"><strong>Your strongest habit</strong><p>${safe(r.strongest)}</p><strong>Opportunity for growth</strong><p>${safe(r.opportunity)}</p><strong>Take this habit with you</strong><p>${safe(GUIDED_HABIT[game])}</p></div><details class="sim-history"><summary>Review your decisions</summary><ol>${s.history.slice(1).map(h=>`<li><span>${safe(h.label)}</span><b>${safe(simDelta(h.delta))}</b></li>`).join('')||'<li>No decisions were completed.</li>'}</ol></details>${readButton()}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-replay" data-game="${game}">Replay this same journey</button><button class="btn btn-ghost btn-wide" data-act="game" data-game="${game}">Choose a new journey</button><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${game}">Challenge yourself</button></div><p class="guided-foot">Practice money only. Real life may be different.</p></div></section></div>`;
+  drawGuidedChart(s);return;
  }
- const scene=guidedScene(game,s.index,s.result?s.before:s.model);
- const feedback=s.result?`<div class="guided-result ${s.result.good?'positive':'learning'}" tabindex="-1" id="guided-result" role="status"><strong>${s.result.good?'✓ Helpful choice':'💡 Let’s see what happened'}</strong><p>${safe(s.result.why)}</p></div><div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-next">${s.index===GUIDED_STEPS-1?'See what I learned':'Next decision'} →</button><button class="btn btn-ghost btn-wide" data-act="guided-retry">Try the other choice</button></div>`:`<div class="guided-options">${guidedOptionOrder(s.index).map(i=>`<button class="guided-option" data-act="guided-choice" data-choice="${i}">${safe(scene.options[i].label)}</button>`).join('')}</div>`;
- app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">${games[game].theme} ${safe(welcomeGames[game].title)}</span><span class="guided-progress-label">Decision ${s.index+1} of ${GUIDED_STEPS}</span></div>${progress(s.index,GUIDED_STEPS)}<h2 id="guided-heading" tabindex="-1">${safe(GUIDED_TITLE[game])}</h2>${guidedVisual(game,s.model,s.before)}<p class="guided-prompt">${safe(scene.prompt)}</p>${readButton()}${feedback}</div></section></div>`;
+ const scene=guidedScene(game,s.deck[s.index],s.result?s.before:s.model);
+ const from=s.animateFrom;s.animateFrom=null;
+ const feedback=s.result?`<div class="guided-result ${s.result.good?'positive':'learning'}" tabindex="-1" id="guided-result" role="status"><strong>${s.result.good?'✓ Helpful choice':'💡 Let’s see what happened'}</strong><p>${safe(s.result.why)}</p></div><div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-next">${s.index===s.count-1?'See what I learned':'Next decision'} →</button><button class="btn btn-ghost btn-wide" data-act="guided-retry">Try the other choice</button></div>`:`<div class="guided-options">${guidedOptionOrder(s.index).map(i=>`<button class="guided-option" data-act="guided-choice" data-choice="${i}">${safe(scene.options[i].label)}</button>`).join('')}</div>`;
+ app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-top"><span class="guided-progress-label">${games[game].theme} ${safe(welcomeGames[game].title)}</span><span class="guided-progress-label">Decision ${s.index+1} of ${s.count}</span></div><div class="sim-progress"><span style="width:${100*(s.history.length-1)/s.count}%"></span></div><div class="sim-session-time"><span>${s.history.length-1} completed</span><span>${s.deadline?'⏱ <b id="guided-time">'+timeString(s)+'</b> remaining':'Untimed'}</span></div><h2 id="guided-heading" tabindex="-1">${safe(GUIDED_TITLE[game])}</h2>${guidedVisual(game,s,from)}<p class="guided-prompt">${safe(scene.prompt)}</p>${readButton()}${feedback}</div></section></div>`;
 }
 
 function newSolo(game){if(state.assignedGame)game=state.assignedGame;if(!Object.hasOwn(games,game))return;stopAllAudio();leaveRoom();state.mode='solo';state.game=game;state.solo={level:state.soloLevel,ids:pickedQuestions(game,state.soloCount),index:0,selected:null,revealed:false,score:0,vault:0,correct:0};setRoute(state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?`?play=solo&game=${game}`:`?game=${game}`);render();scrollTop()}
@@ -814,7 +943,7 @@ async function hostUpdate(action){
 async function playerAnswer(){const r=state.room,code=state.roomCode,chosen=state.localChoice;if(!fb.ready||!r||r.status!=='playing'||chosen===null||state.submitBusy)return;if(r.startedAt&&secondsRemaining(r)<=0)return toast('Time is up for this question.');if(r.answers?.[r.roundKey]?.[fb.uid])return;const q=getQuestion(r.game,r.questionIds[r.questionIndex],r.players?.[fb.uid]?.level||'beginner');playAnswerSound(chosen===q.correct);state.submitBusy=true;try{await fb.sdk.set(fb.sdk.ref(fb.db,`rooms/${code}/answers/${r.roundKey}/${fb.uid}`),{choice:chosen})}catch(e){toast('Could not submit answer: '+e.message)}finally{state.submitBusy=false;render()}}
 function exportScores(){let r=state.room;if(!r)return;const lines=['Rank,Nickname,Level,Score,Practice Jar ($)'];playersOf(r).forEach((p,i)=>lines.push(`${i+1},"${(p.name||'').replaceAll('"','""')}",${p.level||'beginner'},${Number(p.score||0)},${Number(p.vault||0)}`));const csv=lines.join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`wealthbuilding-${state.roomCode}-scores.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 async function handleAction(event){const b=event.target.closest('[data-act]');if(!b)return;const action=b.dataset.act,game=b.dataset.game;unlockAudio();if(state.assignedGame&&['create','join-screen','guide','solo-catalog','download-permanent-qr','copy-permanent-link','download-assignment-qr','copy-assignment-link','qr-view','host-start','host-reveal','host-next','host-rematch','player-answer','export','player-level','copy-link','copy-code'].includes(action))return;
- if(['home','game','guided','guided-next','guided-retry','challenge','solo','next-solo','solo-level','join-screen','guide','create','host-start','host-reveal','host-next','host-rematch'].includes(action))stopAllAudio();
+ if(['home','game','guided','guided-replay','guided-next','guided-retry','challenge','solo','next-solo','solo-level','join-screen','guide','create','host-start','host-reveal','host-next','host-rematch'].includes(action))stopAllAudio();
  if(action==='home'){leaveRoom();state.mode=state.assignedGame?'game':state.playerOnly?'player-games':'home';if(state.assignedGame)state.game=state.assignedGame;state.localChoice=null;setRoute(state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?'?play=solo':'');render();scrollTop()}
  else if(action==='solo-catalog'){const el=document.getElementById('solo-games');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
  else if(action==='copy-permanent-link'){await copyPermanentLink();}
@@ -826,6 +955,7 @@ async function handleAction(event){const b=event.target.closest('[data-act]');if
  else if(action==='guide'){renderGuide();scrollTop()}
  else if(action==='join-screen'){leaveRoom();state.mode='join';state.roomCode='';setRoute('?join=1');render();scrollTop()}
  else if(action==='guided'){startGuided(state.assignedGame||game||state.game)}
+ else if(action==='guided-replay'){startGuided(state.assignedGame||game||state.game,true)}
  else if(action==='guided-choice'){guidedChoose(Number(b.dataset.choice))}
  else if(action==='guided-next'){guidedNext()}
  else if(action==='guided-retry'){guidedRetry()}
@@ -854,6 +984,8 @@ window.addEventListener?.('pagehide',stopAllAudio);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)stopAllAudio()});
 app.addEventListener('change',e=>{
  const el=e.target,field=el?.dataset?.setting;if(!field)return;
+ if(field==='guided-count'){const n=Number(el.value);if(GUIDED_COUNTS.includes(n))state.guidedCount=n;return}
+ if(field==='guided-minutes'){const n=Number(el.value);if(GUIDED_TIMES.includes(n))state.guidedMinutes=n;return}
  if(field==='solo-count'){const n=Number(el.value);if([5,10,15,20,30].includes(n))state.soloCount=n;return}
  if(field==='timerSeconds'||field==='questionCount')void hostConfig(field,el.value);
 });
@@ -862,6 +994,7 @@ const soundSwitch=document.getElementById('sound-switch');
 if(soundSwitch)soundSwitch.addEventListener('click',()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('wealthbuilding-sound',soundEnabled?'on':'off')}catch{}if(soundEnabled){unlockAudio();playClassroomSound('right')}else stopFeedbackAudio();soundButtonRefresh()});
 preloadFeedback();
 setInterval(tickLive,250);
+setInterval(tickGuided,250);
 app.addEventListener('pointerdown',unlockAudio,{passive:true});
 app.addEventListener('submit',e=>{if(e.target.id==='join-form'){e.preventDefault();const f=new FormData(e.target);joinRoom(String(f.get('code')||''),String(f.get('nick')||''),String(f.get('level')||'beginner'))}});
 (function boot(){let qs=new URLSearchParams(location.search),game=qs.get('game'),room=qs.get('room')||qs.get('host'),assigned=qs.get('assigned');if(assigned&&Object.hasOwn(games,assigned)){state.assignedGame=assigned;state.playerOnly=true;state.game=assigned;state.mode='game';setRoute(assignmentQuery(assigned));render();return;}state.playerOnly=qs.get('play')==='solo'&&!room&&!qs.get('join');if(room&&/^[A-Z2-9]{6}$/i.test(room)){state.roomCode=room.toUpperCase();state.mode='join'}else if(qs.get('join')==='1'){state.mode='join'}else if(game&&games[game]){state.game=game;state.mode='game'}else if(state.playerOnly){state.mode='player-games'}render();initFirebase()})();

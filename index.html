@@ -114,6 +114,47 @@ body{background:#f7f9f6}.page{max-width:1050px;padding:24px 24px 48px}.topbar{ba
 button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #367dc1;outline-offset:3px}
 @media(max-width:420px){.guided-panel{padding:15px}.guided-money{padding:12px}.guided-legend{font-size:11px;gap:5px 10px}.guided-metric strong{font-size:25px}.guided-option{font-size:15px;padding:12px}.guided-top{gap:4px}.guided-progress-label{font-size:11px}}
 
+
+/* Continuous guided journeys: animated position and bucket meters. */
+.guided-setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.guided-setup label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:750;color:#31543f}
+.guided-setup select{width:100%;min-height:43px;border:1px solid #a7c6ad;border-radius:9px;background:white;color:#173d2a;font:inherit;padding:9px;min-width:0}
+.sim-progress{height:6px;overflow:hidden;border-radius:4px;background:#e4ebe3}
+.sim-progress span{display:block;height:100%;border-radius:4px;background:#328b5d}
+.sim-session-time{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#526b58;font-size:12px;margin:6px 0 15px}
+.sim-session-time b{font-variant-numeric:tabular-nums;color:#173d2a}
+.sim-position{border:1px solid #d5e4d6;border-radius:13px;background:#f3faf4;padding:13px 15px;margin:0 0 10px}
+.sim-net-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sim-label,.sim-net-start span{display:block;color:#476150;font-size:12px;font-weight:650;margin-bottom:3px}
+.sim-net-number{font-size:clamp(27px,6vw,36px);font-weight:800;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
+.sim-net-start{text-align:right}.sim-net-start b{font-size:16px;white-space:nowrap}
+.sim-net-track{position:relative;height:19px;background:#dbe7dc;border-radius:6px;overflow:hidden}
+.sim-net-fill{position:absolute;top:0;bottom:0;left:0;width:var(--width-end);background:#28865b;border-radius:5px}
+.sim-net-fill.down{background:#b77a36}
+.sim-start-marker{position:absolute;top:0;bottom:0;width:2px;background:#1e4734;border-radius:1px;opacity:.8;transform:translateX(-1px)}
+.sim-net-footer{display:flex;justify-content:space-between;align-items:center;gap:5px 12px;flex-wrap:wrap;font-size:12px;line-height:1.4;margin-top:7px}
+.sim-delta{font-weight:750}.sim-delta.up{color:#176541}.sim-delta.down{color:#92551c}.sim-delta.even,.sim-explain{color:#526b58}
+.sim-this-move{font-size:12px;color:#526b58;margin:6px 0 0}
+.sim-stacked{position:relative;display:block;overflow:hidden}
+.sim-stacked .sim-segment{position:absolute;top:0;bottom:0;left:var(--left-end);width:var(--width-end)}
+.sim-net-fill.sim-animate{animation:sim-net-width .55s cubic-bezier(.22,.8,.28,1) both}
+.sim-segment.sim-animate{animation:sim-segment .55s cubic-bezier(.22,.8,.28,1) both}
+@keyframes sim-net-width{from{width:var(--width-start)}to{width:var(--width-end)}}
+@keyframes sim-segment{from{left:var(--left-start);width:var(--width-start)}to{left:var(--left-end);width:var(--width-end)}}
+@media(prefers-reduced-motion:reduce){.sim-net-fill.sim-animate,.sim-segment.sim-animate{animation:none!important}}
+.sim-chart{border:1px solid #dce5da;border-radius:12px;padding:12px;background:#fff;margin-top:12px}
+.sim-chart h3{font-size:15px;margin:0 0 8px}
+.sim-chart canvas{display:block;width:100%;height:auto;max-height:180px}
+.sim-chart-labels{display:flex;justify-content:space-between;color:#526b58;font-size:12px}
+.sim-chart-labels span:last-child{text-align:right}.sim-chart-labels b{font-size:15px;color:#173d2a}
+.sim-reflection strong:not(:first-child){margin-top:12px}
+.sim-history{margin:12px 0;border:1px solid #dce5da;border-radius:10px;padding:11px;color:#31543f}
+.sim-history summary{cursor:pointer;font-weight:700;font-size:14px}
+.sim-history ol{padding-left:20px;margin:10px 0 0;font-size:13px}
+.sim-history li{padding:7px 0;border-bottom:1px solid #e6ece5}
+.sim-history li:last-child{border-bottom:0}.sim-history li b{display:block;font-weight:600;color:#526b58}
+@media(max-width:380px){.guided-setup{gap:7px}.guided-setup select{padding:8px;font-size:12px}.sim-position{padding:12px}.sim-net-start b{font-size:15px}}
+
 </style>
 </head>
 <body>
@@ -125,6 +166,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script type="module" src="app.js?v=13"></script>
+  <script type="module" src="app.js?v=14"></script>
 </body>
 </html>
