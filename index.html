@@ -339,6 +339,43 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 .report-action{border-left:4px solid #c79a34;background:#fffcf1}
 .quiz-report .report-metrics{grid-template-columns:1fr 1fr}
 @media(max-width:400px){.personal-report{padding:10px}.report-habits{gap:6px}.report-metrics>div{padding:6px}.report-small{font-size:11px!important}}
+
+/* V23: brief reactions, readable comparisons and compact contextual hints. */
+.wb-reaction{display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:24px;line-height:1;vertical-align:middle}
+.answer-reaction .wb-reaction{font-size:34px!important;display:inline-flex!important}
+.wb-reaction-animate.wb-reaction-joy{animation:wb-joy .58s cubic-bezier(.17,.88,.38,1.12) both}
+.wb-reaction-animate.wb-reaction-calm{animation:wb-calm .36s ease-out both}
+@keyframes wb-joy{0%{transform:scale(.55);opacity:.5}45%{transform:scale(1.22) rotate(-7deg)}72%{transform:scale(.97) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes wb-calm{0%{transform:translateY(5px);opacity:.35}100%{transform:translateY(0);opacity:1}}
+.reduce-reactions .wb-reaction-animate,.reduce-reactions .sim-milestone{animation:none!important}
+@media(prefers-reduced-motion:reduce){.wb-reaction-animate{animation:none!important}.guided-option,.choice{transition:none!important}}
+.decision-reaction{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.decision-reaction strong{margin:0!important}
+.connected-context{font-size:12px!important;line-height:1.3!important;color:#835e28!important;border-left:3px solid #cbad64;padding-left:7px;margin:5px 0!important}
+.guided-hint,.decision-compare{border:1px solid #d8e5d8;border-radius:9px;background:#fafcf9;margin:5px 0;color:#34583d;font-size:12px}
+.guided-hint summary,.decision-compare summary{cursor:pointer;font-weight:750;padding:6px 8px;min-height:32px;line-height:20px;list-style-position:inside}
+.guided-hint p{font-size:13px;margin:0;padding:0 8px 8px;line-height:1.35}
+.decision-compare>div{padding:0 9px 8px}.decision-compare>div>p{font-size:13px;line-height:1.4;margin:5px 0}
+.decision-changes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 2px}
+.decision-change{display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid #dce7da;min-width:0;padding:5px 6px;border-radius:7px}
+.decision-change small{font-size:10px;font-weight:650;line-height:1.2;color:#49604d;overflow-wrap:anywhere}
+.decision-change b{font-size:14px;color:#1d5339;line-height:1.2;overflow-wrap:anywhere}
+.growth-summary{display:flex;flex-wrap:wrap;gap:4px 10px}.growth-summary span{background:white;border:1px solid #dce7da;padding:4px 6px;border-radius:6px}
+.streak-message{font-size:12px!important;color:#336746;font-weight:750}
+.quiz-reinforcement{margin:5px 0;color:#356348;font-size:13px;font-weight:700}
+@media(max-width:650px){.guided-playing .guided-result{padding:8px}.guided-playing .guided-result p{font-size:13px;line-height:1.3}.guided-hint summary,.decision-compare summary{min-height:36px}.decision-changes{gap:4px}.decision-change{padding:4px}.decision-change b{font-size:13px}.connected-context{font-size:11px!important}.adaptive-setting{margin-bottom:7px}}
+
+.quiz-best-answer{padding:6px 8px;border-left:3px solid #87ad87;background:#f6faf4;border-radius:5px;margin:5px 0!important}
+.compact-quiz .question-label{margin:6px 0 2px}
+.compact-quiz .panel-header{padding:12px 18px}
+.compact-quiz .panel-header h2{font-size:21px;margin:3px 0}
+.compact-quiz .backlink{margin-bottom:5px}
+.compact-quiz .panel-body{padding:15px 20px}
+.compact-quiz .choice-grid{gap:7px;margin:9px 0}
+.compact-quiz .choice{min-height:48px;font-size:15px;line-height:1.3;padding:9px 12px}
+.compact-quiz .question-text{margin:6px 0;font-size:clamp(18px,2.5vw,24px);line-height:1.3}
+.compact-quiz .math-help{margin:5px 0}
+@media(max-width:650px){.compact-quiz .panel{border-radius:12px}.compact-quiz .panel-header{padding:8px 12px}.compact-quiz .panel-header h2{font-size:17px}.compact-quiz .panel-header .tiny{font-size:10px}.compact-quiz .panel-body{padding:9px 10px}.compact-quiz .round-head{gap:5px}.compact-quiz .scorebar{gap:4px}.compact-quiz .game-timer,.compact-quiz .statbadge{padding:4px 6px;font-size:12px}.compact-quiz .choice{min-height:44px;font-size:14px;padding:8px 10px}.compact-quiz .question-text{font-size:17px}.compact-quiz .mini-read-controls{margin:4px 0}.compact-quiz .feedback{padding:9px;margin:7px 0}.compact-quiz .answer-reaction{margin-bottom:5px}}
 </style>
 </head>
 <body>
@@ -351,7 +388,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="language-es.js?v=20"></script>
-  <script type="module" src="app.js?v=20"></script>
+  <script src="language-es.js?v=23"></script>
+  <script type="module" src="app.js?v=23"></script>
 </body>
 </html>
