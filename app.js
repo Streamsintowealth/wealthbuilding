@@ -319,7 +319,7 @@ const shuffle = a=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(
 const config = window.WEALTHBUILDING_FIREBASE || {};
 const cloudConfigured = ['apiKey','authDomain','databaseURL','projectId','appId'].every(k=>config[k] && !config[k].includes('PASTE'));
 const fb = {sdk:null, auth:null, db:null, uid:null, ready:false, error:null, clockOffset:0};
-const state = {mode:'home', game:'credit', solo:null, soloLevel:'beginner', soloCount:10, roomCode:null, room:null, unsub:null, localChoice:null, lastQuestionKey:'', joinName:'', joining:false, submitBusy:false, hostBusy:false, lastWarnKey:'', lastTimerExpiredKey:'', hostConfigBusy:false, lastHostCommand:'',roomQrMode:'direct',playerOnly:false,assignedGame:null,guided:null,guidedCount:5,guidedMinutes:0};
+const state = {mode:'home', game:'credit', solo:null, soloLevel:'beginner', soloCount:10, roomCode:null, room:null, unsub:null, localChoice:null, lastQuestionKey:'', joinName:'', joining:false, submitBusy:false, hostBusy:false, lastWarnKey:'', lastTimerExpiredKey:'', hostConfigBusy:false, lastHostCommand:'',roomQrMode:'direct',playerOnly:false,assignedGame:null,guided:null,guidedCount:5,guidedMinutes:0,guidedProfile:'general',guidedAdaptive:true,soloAdaptive:false,soloMinutes:0};
 // Local language choice is intentionally NOT synchronized to Firebase.
 // Translations are applied to display strings only; choice indices, scoring,
 // account models, room state, and exports remain compatible with earlier versions.
@@ -353,6 +353,8 @@ function translateSpanish(s,depth=0){
  if(/^\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|January|February|March|April|June|July|August) \d+\b$/.test(raw))return pre+esDate(raw)+post;
  // Handle dynamic UI labels without translating user-controlled nicknames.
  const patterns=[
+  [/^(Starting money|Ending money|My strongest habit|One habit to practice|Try this in real life): (.+)$/,m=>({'Starting money':'Dinero inicial','Ending money':'Dinero final','My strongest habit':'Mi hábito más fuerte','One habit to practice':'Un hábito para practicar','Try this in real life':'Pruébalo en la vida real'})[m[1]]+': '+(translateSpanish(m[2],depth+1)!==m[2]?translateSpanish(m[2],depth+1):translateSpanish(m[2].replace(/\.$/,''),depth+1)+(m[2].endsWith('.')?'.':''))],
+
   [/^Host (.+)$/,m=>'Crear sala: '+translateSpanish(m[1],depth+1)],
   [/^▶ Start (Beginner|Intermediate|Advanced) solo$/,m=>'▶ Empezar: '+translateSpanish(m[1],depth+1)],
   [/^([+−-]?\$[\d,.]+) since start$/,m=>m[1]+' desde el inicio'],
@@ -431,13 +433,13 @@ function spanishRead(section){
  function speakScene(scene,index,result,extra=''){
   if(!scene)return 'Espera al anfitrión.';
   if(result)return 'Elegiste: '+tr(result.label)+'. '+tr(result.why)+' '+(result.milestones||[]).map(x=>tr(x.label)).join(' ')+' '+extra;
-  return tr(scene.prompt)+' '+tr(scene.question)+' Opciones: '+guidedOptionOrder(index,scene.options.length).map((i,j)=>(j+1)+'. '+tr(scene.options[i].label)).join('. ');
+  return tr(scene.prompt)+' '+(scene.nudge?tr(scene.nudge)+' ':'')+tr(scene.question)+' Opciones: '+guidedOptionOrder(index,scene.options.length).map((i,j)=>(j+1)+'. '+tr(scene.options[i].label)).join('. ');
  }
  if(state.mode==='guided'){
   const s=state.guided;if(!s)return '';
   if(section==='finances')return spanishFinance(s);
-  if(s.finished){const x=guidedSummary(s);return 'Tu hábito más fuerte: '+tr(x.strongest)+'. Oportunidad de mejora: '+tr(x.opportunity)+'. '+tr(GUIDED_HABIT[s.game])+' '+tr(journeyBestText(s))}
-  return speakScene(guidedScene(s.game,s.deck[s.index],s.result?s.before:s.model),s.index,s.result,tr(guidedCheckpoint(s)));
+  if(s.finished){return personalReportNarration(habitStats(s.history.slice(1)),s.game,s.start,s.model)}
+  return speakScene(soloGuidedScene(s,s.result?s.before:s.model),s.index,s.result,tr(guidedCheckpoint(s)));
  }
  if(state.mode==='player'&&isGuidedRoom(state.room)){
   const r=state.room,p=r?.players?.[fb.uid];if(!p)return '';
@@ -446,7 +448,7 @@ function spanishRead(section){
    const start=guidedNet(GUIDED_START[r.game]),model=r.status==='lobby'?prepareCreditEvent(liveGuidedModel(r,p),liveGuidedEvent(r)):v?.model||liveGuidedModel(r,p);
    return spanishFinance({game:r.game,model,start,count:roundCount(r),history:Array.from({length:1+(p.guidedRounds||0)})});
   }
-  if(r.status==='complete')return 'Tomaste '+(p.guidedHelpful||0)+' decisiones útiles en '+(p.guidedRounds||0)+' rondas. '+tr(GUIDED_HABIT[r.game]);
+  if(r.status==='complete')return personalReportNarration(p.habitStats||{},r.game,guidedNet(GUIDED_START[r.game]),liveGuidedModel(r,p));
   if(!v)return 'Espera a que el anfitrión comience.';
   if(!v.result&&(r.status==='reveal'||!v.eligible||secondsRemaining(r)<=0))return 'Puedes participar en la próxima decisión.';
   return speakScene(v.scene,r.questionIndex,v.result);
@@ -571,9 +573,9 @@ function readAloud(section='question'){
 }
 
 function now(){return Date.now()+Number(fb.clockOffset||0)}
-function secondsRemaining(room){if(isGuidedRoom(room)&&room.timerSeconds===0)return Infinity;return Math.max(0,Math.ceil((Number(room?.startedAt||0)+(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)*1000-now())/1000))}
+function secondsRemaining(room){if(room?.timerSeconds===0)return Infinity;return Math.max(0,Math.ceil((Number(room?.startedAt||0)+(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)*1000-now())/1000))}
 function timerHtml(room){if(room?.status!=='playing'||!room.startedAt)return '';const left=secondsRemaining(room);if(!Number.isFinite(left))return '<span class="game-timer">Untimed</span>';return `<span class="game-timer ${left===0?'urgent times-up':''}" data-time-display aria-label="Time remaining"><span data-time-label>${left===0?'⌛ Time up':'⏱'}</span> <strong data-seconds-left>${left}</strong>s</span>`}
-function totalHtml(room){return `${isGuidedRoom(room)&&room.timerSeconds===0?'Untimed':(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)+'s per '+(isGuidedRoom(room)?'decision':'question')} · ${roundCount(room)} ${isGuidedRoom(room)?'decisions':'questions'}`}
+function totalHtml(room){return `${room?.timerSeconds===0?'Untimed':(Number(room?.timerSeconds)||DEFAULT_TIMER_SECONDS)+'s per '+(isGuidedRoom(room)?'decision':'question')} · ${roundCount(room)} ${isGuidedRoom(room)?'decisions':'questions'}`}
 function soundButtonRefresh(){const el=document.getElementById('sound-switch');if(el){el.textContent=tr(soundEnabled?'🔊 Sound on':'🔇 Sound off');el.setAttribute('aria-pressed',String(soundEnabled))}const test=document.getElementById('sound-test');if(test)test.disabled=!soundEnabled}
 let toastTimeout;
 function toast(s){const e=$('#toast');e.textContent=tr(s);e.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>e.classList.remove('show'),4400)}
@@ -621,7 +623,7 @@ function renderHostSetup(){
  const game=state.game;
  app.innerHTML=`<div class="screen guided-screen"><button class="backlink" data-act="home">← All games</button><section class="panel"><div class="guided-panel"><div class="guided-intro-title"><span class="game-symbol" aria-hidden="true">${games[game].theme}</span><div><h2>Host ${safe(welcomeGames[game].title)}</h2><p>Choose a live game for your group.</p></div></div><div class="path-card recommended"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🌱</span><div><h3>Learn by Doing · Live</h3><p>Everyone manages their own practice money. See account changes, helpful choices, and live rankings together.</p></div></div><button class="btn btn-primary btn-wide" data-act="create" data-game="${game}" data-play-mode="guided">Host Learn by Doing →</button></div><div class="path-card"><div class="path-card-heading"><span class="path-icon" aria-hidden="true">🏆</span><div><h3>Challenge Yourself · Live</h3><p>Mixed-level quiz competition, just as before.</p></div></div><button class="btn btn-ghost btn-wide" data-act="create" data-game="${game}" data-play-mode="challenge">Host quiz challenge →</button></div></div></section></div>`;
 }
-function renderChallengeIntro(){const g=games[state.game];app.innerHTML=`<div class="screen"><button class="backlink" data-act="game" data-game="${state.game}">← Choose how to play</button><section class="panel"><div class="panel-header"><div><span class="tiny">${safe(g.tag)}</span><h2>${safe(g.title)}</h2></div><span style="font-size:39px">${g.theme}</span></div><div class="panel-body"><p class="intro-copy">${safe(welcomeGames[state.game].desc)} Choose your level and question count.</p><h3 class="compact-title">Your level</h3>${levelPicker(state.soloLevel)}<div class="settings-row"><label for="solo-count">Solo questions</label><select id="solo-count" data-setting="solo-count">${[5,10,15,20,30].map(n=>`<option value="${n}" ${n===state.soloCount?'selected':''}>${n} questions</option>`).join('')}</select></div><p class="footnote">You can change your level next time.</p><div class="button-row"><button class="btn btn-primary" data-act="solo" data-game="${state.game}">▶ Start ${safe(LEVELS[state.soloLevel])} solo</button></div></div></section></div>`}
+function renderChallengeIntro(){const g=games[state.game];app.innerHTML=`<div class="screen"><button class="backlink" data-act="game" data-game="${state.game}">← Choose how to play</button><section class="panel"><div class="panel-header"><div><span class="tiny">${safe(g.tag)}</span><h2>${safe(g.title)}</h2></div><span style="font-size:39px">${g.theme}</span></div><div class="panel-body"><p class="intro-copy">${safe(welcomeGames[state.game].desc)} Choose your starting level and customize your game.</p><h3 class="compact-title">Your level</h3>${levelPicker(state.soloLevel)}${settingsIntro()}<div class="guided-setup"><label for="solo-count">Number of questions (5–30)<select id="solo-count" data-setting="solo-count">${SOLO_COUNTS.map(n=>`<option value="${n}" ${n===state.soloCount?'selected':''}>${n} questions</option>`).join('')}</select></label><label for="solo-minutes">Total time limit<select id="solo-minutes" data-setting="solo-minutes">${timeOptions(state.soloMinutes)}</select></label></div>${checkboxSetting('solo-adaptive',state.soloAdaptive,'Adjust difficulty as I learn')}<div class="button-row"><button class="btn btn-primary" data-act="solo" data-game="${state.game}">▶ Start ${safe(LEVELS[state.soloLevel])} solo</button></div></div></section></div>`}
 
 /* The 40-event decks are grouped into eight short chapters. After the first
    five decisions, each chapter begins with a paycheck; its remaining events
@@ -689,7 +691,8 @@ const GUIDED_DECKS={
   E('payday','paycheck',550,110),E('planNeeds','upcoming essentials',200),E('budgetBill','a required family grocery bill',130),E('budgetWant','a flash-sale bundle',130),E('planSavings','your next financial goal',120)
  ]
 };
-const GUIDED_COUNTS=[5,10,15,20,30,40],GUIDED_TIMES=[0,5,10,15,20,30];
+const GUIDED_COUNTS=[5,10,15,20,25,30,35,40],GUIDED_TIMES=[0,5,10,15,20,30,45,60];
+const SOLO_COUNTS=[5,10,15,20,25,30];
 const GUIDED_START={
  credit:{cash:1000,savings:0,card:100,owed:0,needs:0,wants:0,limit:1000,target:0,place:''},
  pause:{cash:1000,savings:0,card:0,owed:0,needs:0,wants:0,limit:0,target:0,place:''},
@@ -701,6 +704,100 @@ const GUIDED_TITLE={credit:'Watch your credit change',pause:'Pause before spendi
 const HABITS={
  credit:'Using credit responsibly',pause:'Pausing before optional purchases',bills:'Covering necessary expenses',payoff:'Reducing debt and unpaid bills',save:'Setting aside savings',protect:'Protecting an emergency fund',plan:'Planning where money goes'
 };
+
+const GUIDED_PROFILES={general:'Everyday life',young:'Young adults',work:'Working adults',family:'Parents & families'};
+const PROFILE_SCENARIOS={
+ young:{
+  creditWant:['a new gaming monitor','a music festival ticket','an upgraded phone'],
+  creditNeed:['required textbooks and supplies','a necessary laptop repair','your transit pass'],
+  pauseWant:['a trending pair of shoes after a hard day','a late-night gaming purchase','a sale item promoted by an influencer'],
+  pauseNeed:['your transportation pass','required school supplies','a necessary phone bill'],
+  pauseSave:['a future move','your tuition reserve','a future training course'],
+  emergencyWant:['a festival ticket','an optional phone upgrade','a new gaming accessory'],
+  shock:['an urgent laptop repair','a broken phone needed for work','an unexpected medical copay'],
+  planned:['a scheduled tuition payment','a regular phone bill','a monthly transit pass'],
+  emergencySave:['a cushion for unexpected school costs','your first emergency reserve','your next rent cushion'],
+  budgetWant:['a concert ticket','an optional gaming accessory','a trendy clothing purchase'],
+  budgetBill:['your share of rent','required school supplies','a necessary transportation expense'],
+  planNeeds:['rent and transport','upcoming school expenses','basic groceries and bills'],
+  planWants:['a planned outing with friends','fun and hobbies','a planned entertainment purchase'],
+  planSavings:['moving costs','future tuition','a future emergency cushion']
+ },
+ work:{
+  creditWant:['an upgraded home office monitor','a weekend spa visit','a premium smartwatch'],
+  creditNeed:['a necessary commute repair','required work shoes','an essential utility bill'],
+  pauseWant:['a takeout order after a stressful shift','an unplanned office gadget','a premium coffee subscription'],
+  pauseNeed:['a required commuter pass','replacement work clothes you need','a basic grocery bill'],
+  pauseSave:['a future vacation','a professional training course','your next financial goal'],
+  emergencyWant:['an optional weekend trip','a luxury work bag','a premium entertainment package'],
+  shock:['an urgent car repair for work','a necessary computer repair','an unexpected dental bill'],
+  planned:['a scheduled insurance premium','a regular internet bill','a commuter pass renewal'],
+  emergencySave:['your income interruption reserve','a cushion for unexpected travel costs','your next emergency milestone'],
+  budgetWant:['an unplanned dinner out','a premium desk accessory','a weekend entertainment upgrade'],
+  budgetBill:['your required housing payment','a necessary commute expense','your monthly utility bill'],
+  planNeeds:['housing and commuting bills','upcoming insurance costs','basic expenses'],
+  planWants:['a planned dinner out','a weekend outing','a planned hobby purchase'],
+  planSavings:['future training costs','your next vacation goal','your emergency reserve']
+ },
+ family:{
+  creditWant:['a new living room television','an optional family getaway','a premium tablet'],
+  creditNeed:['family groceries','a necessary car repair','an essential childcare bill'],
+  pauseWant:['a toy on sale that was not planned','a takeout order after a tiring day','an extra family streaming subscription'],
+  pauseNeed:['needed diapers and supplies','basic family groceries','a necessary school item'],
+  pauseSave:['a family savings goal','future back-to-school costs','a family emergency cushion'],
+  emergencyWant:['an optional amusement park trip','a new entertainment system','a premium family photo package'],
+  shock:['an urgent household appliance repair','an unexpected medical bill','a necessary plumbing repair'],
+  planned:['a regular childcare bill','a scheduled school expense','a monthly family utility bill'],
+  emergencySave:['your family safety net','a cushion for household emergencies','your next family reserve goal'],
+  budgetWant:['an unplanned family restaurant meal','an optional toy bundle','a premium family outing'],
+  budgetBill:['your housing payment','a required childcare bill','essential family groceries'],
+  planNeeds:['family food and housing','school and childcare expenses','upcoming household bills'],
+  planWants:['a planned family outing','family entertainment','a planned birthday celebration'],
+  planSavings:['future family expenses','a school expense reserve','your family emergency fund']
+ }
+};
+const PROFILE_KIND_FAMILY={creditWant:'wants',pauseWant:'wants',emergencyWant:'wants',budgetWant:'wants',creditNeed:'bills',pauseNeed:'bills',planned:'bills',budgetBill:'bills',shock:'shock',planNeeds:'plan',planWants:'plan',planSavings:'save',pauseSave:'save',emergencySave:'save',account:'account',payday:'payday',recover:'recover',creditEarly:'early',creditClose:'close',creditDue:'due',creditPay:'early'};
+const GUIDED_SUPPORT={
+ wants:['Look at the money available before spending.','Which choice keeps room for your other goals?'],
+ bills:['Look at your available money and what you owe.','How can you cover the need while protecting your other bills?'],
+ shock:['Your emergency money is there for unexpected needs.','How can you cover this surprise and plan to rebuild?'],
+ plan:['Money in a bucket is still your money until you spend it.','Which plan leaves enough for your other priorities?'],
+ save:['Moving money to savings keeps it yours.','How can you save while leaving enough for bills?'],
+ account:['Think about access to money during an emergency.','Which account balances safety, access and separation?'],
+ payday:['Your paycheck is new money. Think about bills first.','How can this paycheck support both today and the future?'],
+ recover:['Check unpaid bills and available money.','Which step moves you forward without ignoring necessities?'],
+ early:['Check your balance, closing date and upcoming bills.','How can you lower reported credit use without risking essential bills?'],
+ close:['The statement records the balance on closing day.','How will you plan for the due date now that the balance has been reported?'],
+ due:['Look at the minimum still due and the statement balance.','How can you protect your payment history while covering essentials?']
+};
+function profileEvent(s,event){
+ const choices=PROFILE_SCENARIOS[s.profile]?.[event.kind];
+ if(!choices)return event;
+ const number=s.deck.slice(0,s.index).filter(e=>e.kind===event.kind).length;
+ return {...event,name:choices[number%choices.length]};
+}
+// Levels change only between decisions; retry always uses the same set of choices.
+function nextAdaptive(level,history,successKey){
+ const recent=history.slice(-2).map(h=>h[successKey]);
+ if(history.length%2===0&&recent.length===2&&recent.every(Boolean))return Math.min(2,level+1);
+ if(history.length%2===0&&recent.length===2&&recent.every(v=>v===false))return Math.max(0,level-1);
+ return level;
+}
+function soloGuidedScene(s,model){
+ const event=profileEvent(s,s.deck[s.index]),scene=guidedScene(s.game,event,model);
+ if(!s.adaptive)return scene;
+ const family=PROFILE_KIND_FAMILY[event.kind],support=GUIDED_SUPPORT[family];
+ // Keep all calendar actions. Never hide a payment or other meaningful option.
+ // First steps supply a short account cue; the next stage removes the cue.
+ // The independent stage asks a trade-off question with the same financial model.
+ if(s.stage===0&&support)return {...scene,nudge:support[0]};
+ if(s.stage===2&&support)return {...scene,question:support[1]};
+ return scene;
+}
+function settingsIntro(){return '<div class="settings-heading"><strong>⚙ Customize your game</strong><small>Change both before you start.</small></div>'}
+function timeOptions(current){return GUIDED_TIMES.map(n=>'<option value="'+n+'" '+(current===n?'selected':'')+'>'+(n?n+' minutes':'No time limit')+'</option>').join('')}
+function checkboxSetting(id,checked,label){return '<label class="adaptive-setting"><input type="checkbox" data-setting="'+id+'" '+(checked?'checked':'')+'><span>'+label+'</span></label>'}
+
 function guidedDeck(game,seed){
  const deck=GUIDED_DECKS[game];if(game==='credit')return deck.slice();let x=seed>>>0;
  const rnd=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};
@@ -1020,7 +1117,7 @@ try{journeyBests=JSON.parse(localStorage.getItem(journeyBestKey)||'{}')||{}}catc
 function recordJourneyBest(s){
  if(s.history.length-1!==s.count)return;
  // Compare only the same game, event sequence, decision count, and time limit.
- const key=[s.game==='credit'?'credit-calendar-v17':s.game,s.count,s.minutes,...s.deck.map(e=>GUIDED_DECKS[s.game].indexOf(e))].join(':');
+ const key=[s.game==='credit'?'credit-calendar-v17':s.game,s.count,s.minutes,...(s.profile==='general'&&!s.adaptive?[]:[s.profile||'general',s.adaptive?'adaptive':'steady']),...s.deck.map(e=>GUIDED_DECKS[s.game].indexOf(e))].join(':');
  const n=guidedNet(s.model),prior=Object.hasOwn(journeyBests,key)&&Number.isFinite(journeyBests[key])?journeyBests[key]:null;
  s.previousBest=prior;s.personalBest=prior===null||n>prior;
  if(s.personalBest){journeyBests[key]=n;const entries=Object.entries(journeyBests).slice(-100);journeyBests=Object.fromEntries(entries);try{localStorage.setItem(journeyBestKey,JSON.stringify(journeyBests))}catch{}}
@@ -1034,7 +1131,7 @@ function journeyBestText(s){
 
 function guidanceRoute(game){return state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?'?play=solo&game='+encodeURIComponent(game):'?game='+encodeURIComponent(game)}
 function guidedSetup(){
- return `${state.game==='credit'?'<p class="guided-foot" style="margin:0 0 10px">Every five decisions represents one practice month.</p>':''}<div class="guided-setup"><label for="guided-count">Decisions<select id="guided-count" data-setting="guided-count">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${state.guidedCount===n?'selected':''}>${n} decisions</option>`).join('')}</select></label><label for="guided-minutes">Total play time<select id="guided-minutes" data-setting="guided-minutes">${GUIDED_TIMES.map(n=>`<option value="${n}" ${state.guidedMinutes===n?'selected':''}>${n?n+' minutes':'Untimed'}</option>`).join('')}</select></label></div>`;
+ return settingsIntro()+`<div class="guided-setup"><label for="guided-count">Questions / decisions (5–40)<select id="guided-count" data-setting="guided-count">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${state.guidedCount===n?'selected':''}>${n} decisions</option>`).join('')}</select></label><label for="guided-minutes">Total time limit<select id="guided-minutes" data-setting="guided-minutes">${timeOptions(state.guidedMinutes)}</select></label><label class="profile-select" for="guided-profile">Choose your life situation<select id="guided-profile" data-setting="guided-profile">${Object.entries(GUIDED_PROFILES).map(([k,label])=>`<option value="${k}" ${state.guidedProfile===k?'selected':''}>${label}</option>`).join('')}</select></label></div>${checkboxSetting('guided-adaptive',state.guidedAdaptive,'Gentle guidance that adjusts as you learn')}${state.game==='credit'?'<p class="guided-foot settings-note">Every five decisions represents one practice month.</p>':''}`;
 }
 function startGuided(game,replay=false){
  game=state.assignedGame||game;if(!Object.hasOwn(GUIDED_START,game))return;
@@ -1042,16 +1139,17 @@ function startGuided(game,replay=false){
  const count=repeat?last.count:GUIDED_COUNTS.includes(state.guidedCount)?state.guidedCount:5;
  const minutes=repeat?last.minutes:GUIDED_TIMES.includes(state.guidedMinutes)?state.guidedMinutes:0;
  const seed=repeat?last.seed:(Math.floor(Math.random()*4294967296)>>>0);
+ const profile=repeat?last.profile:state.guidedProfile,adaptive=repeat?last.adaptive:state.guidedAdaptive;
  const deck=guidedDeck(game,seed).slice(0,count),model=prepareCreditEvent({...GUIDED_START[game]},deck[0]),start=guidedNet(model);
  stopAllAudio();leaveRoom();state.mode='guided';state.game=game;
- state.guided={game,index:0,count,minutes,seed,deck,model,start,result:null,before:null,animateFrom:null,history:[{value:start}],startedAt:Date.now(),deadline:minutes?Date.now()+minutes*60000:0,finished:false,expired:false};
+ state.guided={game,index:0,count,minutes,seed,deck,profile,adaptive,stage:0,model,start,result:null,before:null,animateFrom:null,history:[{value:start}],startedAt:Date.now(),deadline:minutes?Date.now()+minutes*60000:0,finished:false,expired:false};
  setRoute(guidanceRoute(game));render();scrollTop();focusGuided();
 }
 function guidedSeconds(s){return s.deadline?Math.max(0,Math.ceil((s.deadline-Date.now())/1000)):null}
 function timeString(s){const n=guidedSeconds(s);return n===null?'Untimed':Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
 function finishGuided(expired=false){
  const s=state.guided;if(state.mode!=='guided'||!s||s.finished)return;
- stopAllAudio();s.finished=true;s.expired=expired;s.animateFrom=null;recordJourneyBest(s);
+ stopAllAudio();s.finished=true;s.expired=expired&&s.history.length-1<s.count;s.animateFrom=null;recordJourneyBest(s);
  render();scrollTop();focusGuided();
 }
 function guidedExpired(){
@@ -1065,7 +1163,7 @@ function tickGuided(){
 }
 function guidedChoose(i){
  const s=state.guided;if(guidedExpired()||s.result||s.index>=s.count)return;
- const scene=guidedScene(state.game,s.deck[s.index],s.model),o=scene?.options[i];if(!o)return;
+ const scene=soloGuidedScene(s,s.model),o=scene?.options[i];if(!o)return;
  stopAllAudio();s.before={...s.model};s.animateFrom=s.before;s.model={...o.model};s.result={good:o.good,why:o.why,label:o.label,habit:o.habit,milestones:guidedMilestones(s,s.before,s.model)};
  s.history.push({value:guidedNet(s.model),label:o.label,habit:o.habit,good:o.good,milestones:s.result.milestones,delta:guidedNet(s.model)-guidedNet(s.before)});
  playAnswerSound(o.good);render();scrollTop();focusGuided(true);
@@ -1076,7 +1174,7 @@ function guidedRetry(){
 }
 function guidedNext(){
  const s=state.guided;if(guidedExpired()||!s.result)return;
- stopAllAudio();s.index++;s.result=null;s.before=null;s.animateFrom=null;
+ stopAllAudio();if(s.adaptive)s.stage=nextAdaptive(s.stage,s.history.slice(1),'good');s.index++;s.result=null;s.before=null;s.animateFrom=null;
  if(s.index>=s.count){finishGuided(false);return}s.model=prepareCreditEvent(s.model,s.deck[s.index]);render();scrollTop();focusGuided();
 }
 function focusGuided(result=false){
@@ -1206,7 +1304,7 @@ function compactAccountSummary(game,s,from=null){
  return `<aside class="mini-dashboard" aria-label="Your money at a glance"><div class="mini-net-head"><div><span>Money after debt </span><b>${simAmount(n,old)}</b></div><span class="sim-delta ${trend}">${delta===0?'At start':simDelta(delta)+' since start'}</span></div><div class="sim-net-track mini-net-track" aria-hidden="true"><span class="sim-net-fill ${trend} ${from?'sim-animate':''}" style="--width-start:${pos(old).toFixed(4)}%;--width-end:${pos(n).toFixed(4)}%"></span><i class="sim-start-marker" style="left:${pos(s.start).toFixed(4)}%" title="Starting money"></i></div><div class="mini-accounts mini-accounts-${game}">${cells}</div>${additional}${m.owed||from?.owed?`<div class="mini-owed">Unpaid bills <b>${simAmount(m.owed,from?.owed??m.owed)}</b></div>`:''}</aside>`;
 }
 function compactReadControls(){return `<div class="mini-read-controls">${readButton('finances')}${readButton()}</div>`}
-function compactQuestion(event,scene){return `<div class="mini-question">${guidedEventBadge(event,false)}<p class="guided-scenario">${safe(scene.prompt)}</p><h3 class="guided-prompt" id="guided-heading" tabindex="-1">${safe(scene.question)}</h3></div>`}
+function compactQuestion(event,scene){return `<div class="mini-question">${guidedEventBadge(event,false)}<p class="guided-scenario">${safe(scene.prompt)}</p>${scene.nudge?`<p class="adaptive-cue">💡 ${safe(scene.nudge)}</p>`:''}<h3 class="guided-prompt" id="guided-heading" tabindex="-1">${safe(scene.question)}</h3></div>`}
 function compactPlayLayout(game,s,from,question,response,other=''){
  return `<div class="compact-decision-layout">${compactAccountSummary(game,s,from)}<section class="compact-decision" aria-label="Current decision">${question}${compactReadControls()}${response}${other}</section><details class="compact-account-details"><summary>${game==='credit'?'Full accounts & credit history':'View full accounts'}</summary><div class="compact-account-content">${guidedVisual(game,s,from,false)}</div></details></div>`;
 }
@@ -1215,6 +1313,53 @@ function compactPlayHeader(game,step,total,progressValue,timer,live=false){
  return `<div class="mini-play-head">${exit}<strong>${games[game].theme} ${safe(welcomeGames[game].title)}</strong><span class="mini-round">${live?'LIVE · ':''}${step} / ${total}</span>${timer}</div><div class="sim-progress mini-progress" role="progressbar" aria-label="Decisions completed" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${progressValue}"><span style="width:${100*progressValue/total}%"></span></div>`;
 }
 function guidedOptionOrder(index,n){return Array.from({length:n},(_,i)=>(i+index)%n)}
+
+const HABIT_ACTIONS={
+ credit:'Before your next purchase, check your card balance and your spending account.',
+ pause:'For one optional purchase this week, wait 48 hours before deciding.',
+ bills:'Set a reminder for your next essential bill.',
+ payoff:'Check your next due date and plan a payment that fits your available money.',
+ save:'Choose one amount you can comfortably set aside on your next payday.',
+ protect:'Keep emergency money separate and review what counts as a true emergency.',
+ plan:'Give your next paycheck a simple plan for needs, wants and savings.'
+};
+function habitStats(history){
+ const counts={};for(const h of history){if(!Object.hasOwn(HABITS,h.habit)||typeof h.good!=='boolean')continue;const c=counts[h.habit]||(counts[h.habit]={good:0,learning:0});c[h.good?'good':'learning']++}
+ return counts;
+}
+function strongestAndGrowth(counts){
+ const entries=Object.entries(counts);
+ return {strength:entries.filter(([,c])=>c.good>0).sort((a,b)=>b[1].good-a[1].good)[0]?.[0],growth:entries.filter(([,c])=>c.learning>0).sort((a,b)=>b[1].learning-a[1].learning)[0]?.[0]};
+}
+function personalReportNarration(counts,game,start,model){
+ const {strength,growth}=strongestAndGrowth(counts);
+ const action=HABIT_ACTIONS[growth||strength]||GUIDED_HABIT[game];
+ const phrases=['Starting money: '+simMoney(start)+'.','Ending money: '+simMoney(guidedNet(model))+'.','My strongest habit: '+(strength?HABITS[strength]:'Keep exploring to find your strengths.')+'.','One habit to practice: '+(growth?HABITS[growth]:'Keep practicing in new situations.')+'.','Try this in real life: '+action];
+ return phrases.map(tr).join(' ');
+}
+function reportHabitHtml(counts,game,model,start,answered,eligible){
+ const {strength,growth}=strongestAndGrowth(counts),helpful=Object.values(counts).reduce((n,c)=>n+c.good,0),delta=guidedNet(model)-start;
+ const action=HABIT_ACTIONS[growth||strength]||GUIDED_HABIT[game];
+ const specific=game==='credit'?
+  (model.creditReported>=0?'Last reported use: '+creditUtil(model.creditReported,model.limit)+'%':'Current credit use: '+creditUtil(model.card,model.limit)+'%'):
+  game==='emergency'?'Emergency savings: '+money(model.savings):
+  game==='budget'?'Money set aside for essentials: '+money(model.needs):'Savings account: '+money(model.savings);
+ const creditRecord=game==='credit'&&model.creditCycles?' · '+model.creditOnTime+' of '+model.creditCycles+' minimum payments met on time':'';
+ return `<section class="personal-report" aria-label="Personal progress report"><h3>My money progress</h3><div class="report-metrics"><div><span>Starting money</span><b>${simMoney(start)}</b></div><div><span>Ending money</span><b>${simMoney(guidedNet(model))}</b></div><div><span>Overall change</span><b>${safe(simDelta(delta))}</b></div></div><p class="report-small"><span>${safe(specific)}</span>${creditRecord?`<span>${safe(creditRecord)}</span>`:''}</p><p class="report-small"><span>${answered} choices made</span> · <span>${helpful} helpful choices</span>${eligible>answered?` · <span>${eligible-answered} missed rounds</span>`:''}</p><div class="report-habits"><div><strong>My strongest habit</strong><p>${safe(strength?HABITS[strength]:'Keep exploring to find your strengths.')}</p></div><div><strong>One habit to practice</strong><p>${safe(growth?HABITS[growth]:'Keep practicing in new situations.')}</p></div></div><div class="report-action"><strong>Try this in real life</strong><p>${safe(action)}</p></div><p class="report-small">Necessary spending is not a failure.</p></section>`;
+}
+function quizPracticeTopic(game,id,level){
+ const type=guideType(game,id,level);
+ if(game==='credit')return ['ratio','combined','paidRatio','limit','target','below'].includes(type)?'Understanding credit utilization':id===3?'Paying on time':id===6?'Understanding credit limits':'Managing credit responsibly';
+ if(game==='pause')return id===4?'Recognizing urgent essentials':'Pausing before optional purchases';
+ if(game==='emergency')return ['reserve','reserveSum','reserveGap','months','monthsGap','progress','percent','twice'].includes(type)?'Building an emergency fund':'Protecting emergency savings';
+ return ['budget','budgetAdjust','total','remaining','shift','repeated','leftover','percent'].includes(type)?'Planning and adjusting a budget':'Recognizing needs and wants';
+}
+function quizReport(game,history,total){
+ const tally={};for(const h of history){const label=quizPracticeTopic(game,h.id,h.level);const c=tally[label]||(tally[label]={good:0,learning:0});c[h.correct?'good':'learning']++}
+ const {strength,growth}=strongestAndGrowth(tally);
+ return `<section class="personal-report quiz-report"><h3>My learning progress</h3><div class="report-metrics"><div><span>Questions answered</span><b>${history.length} / ${total}</b></div><div><span>Correct answers</span><b>${history.filter(h=>h.correct).length}</b></div></div><div class="report-habits"><div><strong>My strongest skill</strong><p>${safe(strength||'Keep exploring to find your strengths.')}</p></div><div><strong>One skill to practice</strong><p>${safe(growth||'Keep practicing in new situations.')}</p></div></div><div class="report-action"><strong>Try this in real life</strong><p>${safe(HABIT_ACTIONS[{credit:'credit',pause:'pause',emergency:'protect',budget:'plan'}[game]])}</p></div></section>`;
+}
+
 function guidedSummary(s){
  if(s.history.length===1)return {strongest:'You have not made a decision yet',opportunity:'Try an untimed journey and explore at your own pace'};
  const counts={};for(const h of s.history.slice(1)){const c=counts[h.habit]||(counts[h.habit]={good:0,learning:0});c[h.good?'good':'learning']++}
@@ -1229,10 +1374,10 @@ function guidedFinanceNarration(s=state.guided){
 }
 function guidedQuestionNarration(){
  const s=state.guided;if(!s)return '';
- if(s.finished){const r=guidedSummary(s);return 'Strongest habit: '+r.strongest+'. Opportunity: '+r.opportunity+'. '+GUIDED_HABIT[s.game]+' '+journeyBestText(s)}
- const scene=guidedScene(s.game,s.deck[s.index],s.result?s.before:s.model);
+ if(s.finished){return personalReportNarration(habitStats(s.history.slice(1)),s.game,s.start,s.model)}
+ const scene=soloGuidedScene(s,s.result?s.before:s.model);
  if(s.result)return 'You chose: '+s.result.label+'. '+s.result.why+' '+(s.result.milestones||[]).map(x=>x.label).join(' ')+'. '+guidedCheckpoint(s);
- return scene.prompt+' '+scene.question+' Choices: '+guidedOptionOrder(s.index,scene.options.length).map((i,j)=>(j+1)+'. '+scene.options[i].label).join('. ');
+ return scene.prompt+' '+(scene.nudge?scene.nudge+' ':'')+scene.question+' Choices: '+guidedOptionOrder(s.index,scene.options.length).map((i,j)=>(j+1)+'. '+scene.options[i].label).join('. ');
 }
 function drawGuidedChart(s){
  const canvas=document.getElementById('guided-chart');if(!canvas?.getContext)return;
@@ -1249,10 +1394,10 @@ function renderGuided(){
  const back=`<button class="backlink" data-act="game" data-game="${game}">← Choose how to play</button>`;
  if(s.finished){
   const n=s.history.length-1,r=guidedSummary(s),delta=guidedNet(s.model)-s.start;
-  app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-finish"><div class="guided-celebrate" aria-hidden="true">🎉</div><h2 id="guided-heading" tabindex="-1">Your financial journey</h2><p>${s.expired?'Time is up. ':''}${n} of ${s.count} decisions completed.</p></div>${guidedVisual(game,s)}${journeyBestText(s)?`<p class="sim-best">${safe(journeyBestText(s))}</p>`:''}<div class="sim-chart"><h3>Your money over time</h3><canvas id="guided-chart" width="620" height="180" role="img" aria-label="${safe('Money after debt started at '+simMoney(s.start)+' and finished at '+simMoney(guidedNet(s.model))+'. '+(delta===0?'No net change.':simDelta(delta)+' overall.'))}">See the start and finish amounts below.</canvas><div class="sim-chart-labels"><span>Start<br><b>${simMoney(s.start)}</b></span><span>Finish<br><b>${simMoney(guidedNet(s.model))}</b></span></div><p class="guided-foot">The dashed line marks your starting money. Necessary spending is not a failure.</p></div><div class="guided-habit sim-reflection"><strong>Your strongest habit</strong><p>${safe(r.strongest)}</p><strong>Opportunity for growth</strong><p>${safe(r.opportunity)}</p><strong>Take this habit with you</strong><p>${safe(GUIDED_HABIT[game])}</p></div><details class="sim-history"><summary>Review your decisions</summary><ol>${s.history.slice(1).map(h=>`<li><span>${safe(h.label)}</span><b>${safe(simDelta(h.delta))}</b></li>`).join('')||'<li>No decisions were completed.</li>'}</ol></details>${readButton()}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-replay" data-game="${game}">Replay this same journey</button><button class="btn btn-ghost btn-wide" data-act="game" data-game="${game}">Choose a new journey</button><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${game}">Challenge yourself</button></div><p class="guided-foot">Practice money only. Real life may be different.</p></div></section></div>`;
+  app.innerHTML=`<div class="guided-screen screen">${back}<section class="panel"><div class="guided-panel"><div class="guided-finish"><div class="guided-celebrate" aria-hidden="true">🎉</div><h2 id="guided-heading" tabindex="-1">Your financial journey</h2><p>${s.expired?'Time is up. ':''}${n} of ${s.count} decisions completed.</p></div>${reportHabitHtml(habitStats(s.history.slice(1)),game,s.model,s.start,n,n)}<details class="compact-account-details"><summary>View full accounts</summary>${guidedVisual(game,s)}</details>${journeyBestText(s)?`<p class="sim-best">${safe(journeyBestText(s))}</p>`:''}<div class="sim-chart"><h3>Your money over time</h3><canvas id="guided-chart" width="620" height="180" role="img" aria-label="${safe('Money after debt started at '+simMoney(s.start)+' and finished at '+simMoney(guidedNet(s.model))+'. '+(delta===0?'No net change.':simDelta(delta)+' overall.'))}">See the start and finish amounts below.</canvas><div class="sim-chart-labels"><span>Start<br><b>${simMoney(s.start)}</b></span><span>Finish<br><b>${simMoney(guidedNet(s.model))}</b></span></div><p class="guided-foot">The dashed line marks your starting money. Necessary spending is not a failure.</p></div><details class="sim-history"><summary>Review your decisions</summary><ol>${s.history.slice(1).map(h=>`<li><span>${safe(h.label)}</span><b>${safe(simDelta(h.delta))}</b></li>`).join('')||'<li>No decisions were completed.</li>'}</ol></details>${readButton()}<div class="guided-actions"><button class="btn btn-primary btn-wide" data-act="guided-replay" data-game="${game}">Replay this same journey</button><button class="btn btn-ghost btn-wide" data-act="game" data-game="${game}">Choose a new journey</button><button class="btn btn-ghost btn-wide" data-act="challenge" data-game="${game}">Challenge yourself</button></div><p class="guided-foot">Practice money only. Real life may be different.</p></div></section></div>`;
   drawGuidedChart(s);return;
  }
- const scene=guidedScene(game,s.deck[s.index],s.result?s.before:s.model);
+ const scene=soloGuidedScene(s,s.result?s.before:s.model);
  const from=s.animateFrom;s.animateFrom=null;
  const question=s.result?`<div class="mini-question"><span class="sim-event sim-event-plan">Your decision</span><h3 class="guided-prompt" id="guided-heading" tabindex="-1">${safe(s.result.label)}</h3></div>`:compactQuestion(s.deck[s.index],scene);
  const feedback=s.result?`<div class="guided-result ${s.result.good?'positive':'learning'}" tabindex="-1" id="guided-result" role="status"><strong>${s.result.good?'✓ Helpful choice':'💡 Let’s see what happened'}</strong><p>${safe(s.result.why)}</p>${guidedMilestoneHtml(s.result)}</div><div class="guided-actions compact-next"><button class="btn btn-primary btn-wide" data-act="guided-next">${s.index===s.count-1?'See what I learned':'Next decision'} →</button><button class="btn btn-ghost btn-wide" data-act="guided-retry">Try another choice</button></div>${guidedCheckpoint(s)?`<p class="sim-checkpoint"><strong>💡 Money tip:</strong> ${safe(guidedCheckpoint(s))}</p>`:''}`:`<div class="guided-options">${guidedOptionOrder(s.index,scene.options.length).map(i=>`<button class="guided-option" data-act="guided-choice" data-choice="${i}">${safe(scene.options[i].label)}</button>`).join('')}</div>`;
@@ -1261,7 +1406,16 @@ function renderGuided(){
  animateMoneyCounters();
 }
 
-function newSolo(game){if(state.assignedGame)game=state.assignedGame;if(!Object.hasOwn(games,game))return;stopAllAudio();leaveRoom();state.mode='solo';state.game=game;state.solo={level:state.soloLevel,ids:pickedQuestions(game,state.soloCount),index:0,selected:null,revealed:false,score:0,vault:0,correct:0};setRoute(state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?`?play=solo&game=${game}`:`?game=${game}`);render();scrollTop()}
+function soloExpired(s){
+ if(!s||s.finished||s.index>=s.ids.length)return !!s?.finished;
+ if(s.deadline&&Date.now()>=s.deadline){stopAllAudio();if(s.history.length===s.ids.length)s.index=s.ids.length;else s.finished=true;render();scrollTop();return true}
+ return false;
+}
+function tickSolo(){
+ if(state.mode!=='solo'||!state.solo||!state.solo.deadline||soloExpired(state.solo))return;
+ const el=document.getElementById('solo-time');if(el)el.textContent=timeString(state.solo);
+}
+function newSolo(game){if(state.assignedGame)game=state.assignedGame;if(!Object.hasOwn(games,game))return;stopAllAudio();leaveRoom();state.mode='solo';state.game=game;state.solo={level:state.soloLevel,adaptive:state.soloAdaptive,ids:pickedQuestions(game,state.soloCount),index:0,selected:null,revealed:false,score:0,vault:0,correct:0,history:[],deadline:state.soloMinutes?Date.now()+state.soloMinutes*60000:0,finished:false};setRoute(state.assignedGame?assignmentQuery(state.assignedGame):state.playerOnly?`?play=solo&game=${game}`:`?game=${game}`);render();scrollTop()}
 function selectedChoice(q,selected,revealed,disabled=false){return `<div class="choice-grid">${q.choices.map((ch,i)=>{const cls=revealed?(i===q.correct?'correct':selected===i?'wrong':''):selected===i?'active':'';return `<button type="button" class="choice ${cls}" data-act="choose" data-choice="${i}" ${revealed||disabled?'disabled':''}><span class="letter">${'ABCD'[i]}</span><span>${safe(ch)}</span>${revealed&&i===q.correct?'<span style="margin-left:auto">✓</span>':''}</button>`}).join('')}</div>`}
 function feedback(q,chosen){const correct=chosen===q.correct;const alt=q.points && q.points[chosen]>0 && !correct;return `<div class="feedback ${!correct&&!alt?'warn':''}"><div class="answer-reaction" role="status"><span class="reaction-emoji" aria-hidden="true">${correct?'🎉':alt?'💡':'😅'}</span><div><b>${correct?'Great decision!':alt?'Thoughtful alternative':'Learning moment'}</b><span>${correct?'✅ You got it!':'🧠 Every answer is a chance to build a money skill.'}</span></div></div><p>${safe(q.why)}</p><p style="margin-top:8px">${safe(q.tip||'')}</p></div>`}
 function progress(idx,total=GAME_ROUNDS){return `<div class="progress" aria-label="Round ${idx+1} of ${total}">${Array.from({length:total},(_,i)=>`<span class="${i<idx?'done':i===idx?'current':''}"></span>`).join('')}</div>`}
@@ -1328,8 +1482,8 @@ function mathHelp(game,id,level,key){
 function questionView({game,idx,question,selected,revealed,after='',footer='',disabled=false}){let g=games[game],count=state.solo?.ids?.length||GAME_ROUNDS;return `<div class="screen"><button class="backlink" data-act="home">${state.assignedGame?"← Game setup":"← Game hub"}</button><section class="panel"><div class="panel-header"><div><div class="tiny">${g.theme} ${safe(g.tag)}</div><h2>${safe(g.title)}</h2></div><span class="pill-tag">Round ${idx+1} / ${count}</span></div><div class="panel-body"><div class="round-head">${progress(idx,count)}<div class="scorebar">${footer}</div></div>${readButton('finances')}<div style="margin-top:12px" class="question-label">YOUR MONEY DECISION · ${safe(LEVELS[state.solo?.level]||"Beginner")}</div><h3 class="question-text">${safe(question.q)}</h3>${readButton()}${!revealed&&!disabled?mathHelp(game,state.solo?.ids?.[idx],state.solo?.level||"beginner",`solo:${game}:${idx}:${state.solo?.ids?.[idx]}`):""}${selectedChoice(question,selected,revealed,disabled)}${revealed?feedback(question,selected):''}${after}</div></section></div>`}
 function soloPoints(q,choice){return choice===q.correct?200:0} // same 200-point maximum across levels; no speed scoring
 function soloSave(q,choice){return q.save && Number(q.save[choice]) || 0}
-function renderSolo(){const s=state.solo, g=games[state.game];if(s.index>=s.ids.length){app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><h2>${g.theme} ${safe(g.title)}</h2><span>All rounds complete</span></div><div class="panel-body finish"><div class="emoji">🏆</div><h2>You've grown your money mindset.</h2><p>${s.ids.length} rounds of financial choices at your chosen level—and a chance to apply what you learned outside the game.</p><div class="medals"><div class="medal"><b>${s.score.toLocaleString()}</b><span>Practice points earned</span></div><div class="medal"><b>${money(s.vault)}</b><span>Potential dollars protected in scenarios</span></div></div><p>${s.correct} of ${s.ids.length} primary answers correct. Revisit any lesson and choose one habit for your future self.</p><div class="button-row" style="justify-content:center"><button class="btn btn-primary" data-act="solo" data-game="${state.game}">↻ Play again</button><button class="btn btn-gold" data-act="home">${state.assignedGame?"Change level or question count":"Explore other games"}</button></div><p class="footnote">Every level has the same points maximum; difficulty varies. This is simulated progress, not real money or guaranteed savings.</p></div></section></div>`;return}
-const q=getQuestion(state.game,s.ids[s.index],s.level);const after=s.revealed?`<button class="btn btn-primary btn-wide" data-act="next-solo">${s.index===s.ids.length-1?'See my results →':'Next round →'}</button>`:`<button class="btn btn-primary btn-wide" data-act="submit-solo" ${s.selected===null?'disabled':''}>Lock in answer →</button>`;app.innerHTML=questionView({game:state.game,idx:s.index,question:q,selected:s.selected,revealed:s.revealed,footer:`<span class="statbadge">⭐ ${s.score} pts</span><span class="statbadge gold">💰 ${money(s.vault)}</span>`,after})}
+function renderSolo(){const s=state.solo, g=games[state.game];if(s.finished||s.index>=s.ids.length){app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><h2>${g.theme} ${safe(g.title)}</h2><span>${s.finished?'Time is up':'All rounds complete'}</span></div><div class="panel-body finish"><div class="emoji">🏆</div><h2>You've grown your money mindset.</h2><p>${s.history.length} of ${s.ids.length} questions answered.</p><div class="medals"><div class="medal"><b>${s.score.toLocaleString()}</b><span>Practice points earned</span></div><div class="medal"><b>${money(s.vault)}</b><span>Potential dollars protected in scenarios</span></div></div>${quizReport(state.game,s.history,s.ids.length)}<div class="button-row" style="justify-content:center"><button class="btn btn-primary" data-act="solo" data-game="${state.game}">↻ Play again</button><button class="btn btn-gold" data-act="home">${state.assignedGame?"Change level or question count":"Explore other games"}</button></div><p class="footnote">Every level has the same points maximum; difficulty varies. This is simulated progress, not real money or guaranteed savings.</p></div></section></div>`;return}
+const q=getQuestion(state.game,s.ids[s.index],s.level);const after=s.revealed?`<button class="btn btn-primary btn-wide" data-act="next-solo">${s.index===s.ids.length-1?'See my results →':'Next round →'}</button>`:`<button class="btn btn-primary btn-wide" data-act="submit-solo" ${s.selected===null?'disabled':''}>Lock in answer →</button>`;app.innerHTML=questionView({game:state.game,idx:s.index,question:q,selected:s.selected,revealed:s.revealed,footer:`${s.deadline?`<span class="game-timer">⏱ <b id="solo-time">${timeString(s)}</b></span>`: ''}<span class="statbadge">⭐ ${s.score} pts</span><span class="statbadge gold">💰 ${money(s.vault)}</span>`,after})}
 function renderGuide(){app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">Classroom quick start</span><h2>Scan. Join. Play. Learn.</h2></div><span style="font-size:32px">📱</span></div><div class="panel-body"><ol class="setup-steps"><li>Open a game and select <strong>Host room</strong>. Choose Learn by Doing for simulated accounts or Challenge Yourself for a mixed-level quiz.</li><li>Share the <strong>direct-room QR</strong> to join this live game. You may share the permanent QR separately for solo practice. The permanent QR opens <strong>solo games only</strong>; for your live class, use the <strong>direct-room QR</strong>.</li><li>For live play, show the <strong>six-character room code</strong> so players who used the permanent QR can enter it.</li><li>Participants scan and enter a <strong>nickname</strong>. Quiz players also choose a level. Late arrivals can join while the room is active.</li><li>Everyone shares the host-selected rounds. In Learn by Doing, choices use each player's own account balances; quiz questions match the chosen level.</li><li>When the countdown ends, <strong>the game stays on the same round</strong>. The host selects <strong>Reveal answers</strong> to discuss, then <strong>Next question</strong> to advance. It never advances automatically, even after everyone answers.</li><li>Everyone sees the <strong>shared leaderboard</strong>. Learn by Doing ranks helpful-choice rates since joining and shows money after debt; quiz answers earn 200 points. No speed bonus.</li></ol><div class="status">Live multiplayer needs Firebase Realtime Database + Anonymous Authentication. QR codes are just links and do not need Firebase themselves.</div><div class="button-row"><button class="btn btn-primary" data-act="home">Choose a game →</button></div><p class="footnote">The host computer must stay connected to run the room. Do not use real credit card numbers, financial account details, or student names in the game.</p></div></section></div>`}
 const roleName=()=>safe(state.joinName);
 function assignmentQuery(game){return '?play=solo&assigned='+encodeURIComponent(game)}
@@ -1354,7 +1508,8 @@ function downloadPermanentQR(game=null){
  }catch(e){toast('QR unavailable: '+e.message)}
 }
 function isGuidedRoom(r){return r?.playMode==='guided'}
-const LIVE_GUIDED_TIMERS=[0,15,20,30,45,60,90];
+const LIVE_GUIDED_TIMERS=[0,15,20,30,45,60,90,120];
+const LIVE_QUIZ_TIMERS=[0,10,15,20,30,45,60,90,120];
 function liveGuidedIds(game,count,seed=(Math.random()*4294967296)>>>0){
  return guidedDeck(game,seed).slice(0,count).map(e=>GUIDED_DECKS[game].indexOf(e));
 }
@@ -1412,7 +1567,7 @@ function liveGuidedNarration(section){
   const start=guidedNet(GUIDED_START[r.game]),m=r.status==='lobby'?prepareCreditEvent(liveGuidedModel(r,p),liveGuidedEvent(r)):v?.model||liveGuidedModel(r,p);
   return guidedFinanceNarration({game:r.game,model:m,start,count:roundCount(r),history:[{value:start},...Array.from({length:p.guidedRounds||0},()=>({value:guidedNet(m)}))]});
  }
- if(r.status==='complete')return 'You made '+(p.guidedHelpful||0)+' helpful choices across '+(p.guidedRounds||0)+' rounds. '+GUIDED_HABIT[r.game];
+ if(r.status==='complete')return personalReportNarration(p.habitStats||{},r.game,guidedNet(GUIDED_START[r.game]),liveGuidedModel(r,p));
  if(!v)return 'Wait for your host to start the game.';
  if(v.result)return 'You chose: '+v.result.label+'. '+v.result.why;
  if(r.status==='reveal'||!v.eligible||secondsRemaining(r)<=0)return 'You can join the next decision.';
@@ -1426,7 +1581,7 @@ function renderGuidedHost(r){
  const answerCount=Object.keys(r.answers?.[r.roundKey]||{}).filter(uid=>r.players?.[uid]).length;
  let body='';
  if(lobby){
-  body=`<div class="live-grid"><div>${liveCodeCard()}<div class="host-settings"><h3 class="compact-title">Game settings</h3><div class="settings-row"><label for="host-seconds">Time per decision</label><select id="host-seconds" data-setting="timerSeconds">${LIVE_GUIDED_TIMERS.map(n=>`<option value="${n}" ${r.timerSeconds===n?'selected':''}>${n?n+' seconds':'Untimed'}</option>`).join('')}</select></div><div class="settings-row"><label for="host-count">Decisions</label><select id="host-count" data-setting="questionCount">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${n===total?'selected':''}>${n} decisions</option>`).join('')}</select></div></div></div><div><h3 class="compact-title">${players.length} players ready</h3><div class="roster">${players.map(p=>`<div class="roster-item">${safe(p.name)} <small>Ready ✓</small></div>`).join('')||'<p class="footnote">Waiting for players…</p>'}</div><button class="btn btn-primary btn-wide" style="margin-top:20px" data-act="host-start" ${!players.length||state.hostConfigBusy?'disabled':''}>Start live journey →</button><p class="footnote">People may join after you start. Everyone has their own money accounts and makes decisions at the same time.</p></div></div>`;
+  body=`<div class="live-grid"><div><div class="host-settings clear-host-settings">${settingsIntro()}<div class="settings-row"><label for="host-seconds">Time limit per decision</label><select id="host-seconds" data-setting="timerSeconds">${LIVE_GUIDED_TIMERS.map(n=>`<option value="${n}" ${r.timerSeconds===n?'selected':''}>${n?n+' seconds':'No time limit'}</option>`).join('')}</select></div><div class="settings-row"><label for="host-count">Number of decisions (5–40)</label><select id="host-count" data-setting="questionCount">${GUIDED_COUNTS.map(n=>`<option value="${n}" ${n===total?'selected':''}>${n} decisions</option>`).join('')}</select></div></div>${liveCodeCard()}</div><div><h3 class="compact-title">${players.length} players ready</h3><div class="roster">${players.map(p=>`<div class="roster-item">${safe(p.name)} <small>Ready ✓</small></div>`).join('')||'<p class="footnote">Waiting for players…</p>'}</div><button class="btn btn-primary btn-wide" style="margin-top:20px" data-act="host-start" ${!players.length||state.hostConfigBusy?'disabled':''}>Start live journey →</button><p class="footnote">People may join after you start. Everyone has their own money accounts and makes decisions at the same time.</p></div></div>`;
  }else if(complete){
   const winner=liveGuidedRank(r).find(p=>p.rounds);
   body=`<div class="finish"><div class="emoji">🏆</div><h2>${winner?safe(winner.name)+' leads the money habits challenge!':'Journey complete!'}</h2><p>Celebrate the decisions that helped build financial confidence.</p></div>${liveGuidedLeaderboard(r)}<div class="button-row"><button class="btn btn-primary" data-act="host-rematch">Play again with this group</button><button class="btn btn-ghost" data-act="export">Download results (CSV)</button></div>`;
@@ -1452,7 +1607,7 @@ function renderGuidedPlayer(r,p){
  if(r.status==='lobby'){
   body=`<div class="guided-finish"><div class="guided-celebrate">🎮</div><h2>You're in, ${safe(p.name)}!</h2><p>Get familiar with your practice accounts while your host gets ready.</p></div>${guidedVisual(game,blank)}<div class="status">Waiting for the host to start</div>`;
  }else if(r.status==='complete'){
-  body=`<div class="guided-finish"><div class="guided-celebrate">🏆</div><h2>Your journey is complete</h2><p>${p.guidedHelpful||0} helpful choices in ${p.guidedRounds||0} rounds since joining.</p></div>${guidedVisual(game,blank)}${readButton()}<h3 class="compact-title">Final rankings</h3>${liveGuidedLeaderboard(r,fb.uid)}<p class="guided-foot">Practice money only. Keep building your money habits.</p>`;
+  body=`<div class="guided-finish"><div class="guided-celebrate">🏆</div><h2>Your journey is complete</h2><p>${p.guidedHelpful||0} helpful choices in ${p.guidedRounds||0} rounds since joining.</p></div> ${(r.progressReport||p.habitStats)?reportHabitHtml(p.habitStats||{},game,blank.model,blank.start,Object.values(p.habitStats||{}).reduce((n,c)=>n+c.good+c.learning,0),p.guidedRounds||0):''}<details class="compact-account-details"><summary>View full accounts</summary>${guidedVisual(game,blank)}</details>${readButton()}<h3 class="compact-title">Final rankings</h3>${liveGuidedLeaderboard(r,fb.uid)}<p class="guided-foot">Practice money only. Keep building your money habits.</p>`;
  }else if(v){
   const result=v.result,canChoose=r.status==='playing'&&!result&&v.eligible&&secondsRemaining(r)>0;
   const visualKey=state.roomCode+':'+v.viewKey;
@@ -1497,7 +1652,8 @@ function applyGuidedHostAction(r,action){
    const selected=Number.isInteger(idx)&&idx>=0&&idx<scene.options.length;
    const o=selected?scene.options[idx]:liveGuidedMissed(before,event);
    const rounds=Number(p.guidedRounds||0)+1,helpful=Number(p.guidedHelpful||0)+(o.good?1:0);
-   players[uid]={...p,model:o.model,guidedRounds:rounds,guidedHelpful:helpful,lastResult:{key:r.roundKey,choice:selected?idx:-1,good:o.good,why:o.why,label:o.label,habit:o.habit,before}};
+   const habits={...(p.habitStats||{})};if(selected&&Object.hasOwn(HABITS,o.habit)){const c={...(habits[o.habit]||{good:0,learning:0})};c[o.good?'good':'learning']++;habits[o.habit]=c}
+   players[uid]={...p,habitStats:habits,model:o.model,guidedRounds:rounds,guidedHelpful:helpful,lastResult:{key:r.roundKey,choice:selected?idx:-1,good:o.good,why:o.why,label:o.label,habit:o.habit,before}};
   }
   return {...r,players,status:'reveal',revealedAt:fb.sdk.serverTimestamp()};
  }
@@ -1506,7 +1662,7 @@ function applyGuidedHostAction(r,action){
   const i=r.questionIndex+1;return {...r,status:'playing',questionIndex:i,roundKey:'r'+i,startedAt:fb.sdk.serverTimestamp(),revealedAt:null};
  }
  if(action==='rematch'&&r.status==='complete'){
-  return {...r,status:'lobby',questionIndex:0,roundKey:'r0',startedAt:null,revealedAt:null,questionIds:liveGuidedIds(r.game,count),creditCalendar:r.game==='credit'?1:0,answers:null,players:Object.fromEntries(Object.entries(r.players||{}).map(([uid,p])=>[uid,{name:p.name,level:p.level||'beginner',score:0,vault:0,joinedAt:p.joinedAt||Date.now()}]))};
+  return {...r,status:'lobby',questionIndex:0,roundKey:'r0',startedAt:null,revealedAt:null,questionIds:liveGuidedIds(r.game,count),creditCalendar:r.game==='credit'?1:0,progressReport:1,answers:null,players:Object.fromEntries(Object.entries(r.players||{}).map(([uid,p])=>[uid,{name:p.name,level:p.level||'beginner',score:0,vault:0,joinedAt:p.joinedAt||Date.now()}]))};
  }
 }
 function renderJoin(){let code=(state.roomCode||'').toUpperCase();app.innerHTML=`<div class="screen"><button class="backlink" data-act="home">← Game hub</button><section class="panel"><div class="panel-header"><div><span class="tiny">Phone player entrance</span><h2>Join a Wealthbuilding room</h2></div><span style="font-size:32px">📱</span></div><div class="panel-body"><form id="join-form" class="inputs"><label for="room-code">Room code</label><input id="room-code" name="code" maxlength="6" placeholder="ABC123" autocomplete="off" value="${safe(code)}" required><label for="nick">Your game nickname</label><input id="nick" name="nick" maxlength="20" placeholder="e.g. SavingStar" autocomplete="off" value="${safe(state.joinName)}" required>${isGuidedRoom(state.room)?'<div class="status">Learn by Doing: no level selection needed.</div>':'<label>Choose your level</label>'}<div class="level-grid" ${isGuidedRoom(state.room)?'hidden':''}>${Object.entries(LEVELS).map(([val,label])=>`<label class="level-option"><input type="radio" name="level" value="${val}" ${val==='beginner'?'checked':''}><strong>${label}</strong><small>${val==='beginner'?'Easy numbers and clear questions':val==='intermediate'?'Real-life money scenarios':'More challenging decisions'}</small></label>`).join('')}</div><button class="btn btn-primary btn-wide" type="submit" ${!fb.ready?'disabled':''}>Join game →</button></form>${!fb.ready?`<div class="status ${fb.error?'error':''}">${fb.error?safe(fb.error):'This room needs Firebase connected first. Ask the host to complete setup.'}</div>`:'<p class="footnote">Join even after the host starts. Learn by Doing uses personal practice accounts; quiz rooms use your chosen level. Use a nickname, not private account details.</p>'}</div></section></div>`}
@@ -1523,7 +1679,7 @@ function renderHost(){
  const players=playersOf(r),total=roundCount(r),qId=(r.questionIds||[])[r.questionIndex||0],q=games[r.game]?.questions[qId],answerCount=Object.keys(r.answers?.[r.roundKey]||{}).filter(uid=>r.players?.[uid]).length;
  let body='';
  if(r.status==='lobby'){
-   body=`<div class="live-grid"><div><div class="code-card"><div class="tiny">ROOM CODE</div><div class="room-code">${safe(state.roomCode)}</div><div class="qr-type-label">${state.roomQrMode==='permanent'?'🎯 Permanent Solo QR — Solo only':'⚡ Direct room QR — Join this live game'}</div><div id="qr" class="qr-wrap"><span class="footnote">Generating QR…</span></div><div class="qr-toggle button-row"><button class="btn btn-sm ${state.roomQrMode==='permanent'?'btn-primary':'btn-ghost'}" data-act="qr-view" data-qr="permanent">Solo QR</button><button class="btn btn-sm ${state.roomQrMode==='direct'?'btn-primary':'btn-ghost'}" data-act="qr-view" data-qr="direct">Direct room QR</button></div><p class="footnote">${state.roomQrMode==='permanent'?'This QR is for independent practice only. It does not join your hosted room.':'This QR joins room '+safe(state.roomCode)+' directly.'}</p><p class="join-url">${safe(joinUrl(state.roomCode))}</p><div class="button-row" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-act="copy-link">Copy join link</button><button class="btn btn-ghost btn-sm" data-act="copy-code">Copy room code</button></div></div><p class="footnote">Players join with their phone and pick their own level.</p><div class="host-settings"><h3 class="compact-title">⚙️ Host game settings</h3><div class="settings-row"><label for="host-seconds">Time per question</label><select id="host-seconds" data-setting="timerSeconds">${[10,15,20,30].map(n=>`<option value="${n}" ${n===Number(r.timerSeconds||15)?'selected':''}>${n} seconds</option>`).join('')}</select></div><div class="settings-row"><label for="host-count">Number of questions</label><input id="host-count" type="number" data-setting="questionCount" min="1" max="30" step="1" value="${total}" inputmode="numeric" aria-describedby="question-help"></div><p class="footnote" id="question-help">Choose 1–30 questions. The bank includes 30 matched question topics per game, with 3 difficulty versions of each.</p></div></div><div><h3 class="compact-title">Players joined · ${players.length}</h3><div class="roster">${players.length?players.map(p=>`<div class="roster-item">${safe(p.name)} <small>${safe(LEVELS[p.level]||'Beginner')} ✓</small></div>`).join(''):'<p class="footnote">Waiting for players…</p>'}</div><button class="btn btn-primary btn-wide" style="margin-top:22px" data-act="host-start" ${players.length===0||state.hostConfigBusy?'disabled':''}>Start mixed-level challenge →</button><p class="footnote">${safe(totalHtml(r))}. ⏸ Host-paced: time can reach zero or everyone can answer, but only you reveal answers and move to the next round. No speed bonus.</p></div></div>`;
+   body=`<div class="live-grid"><div><div class="host-settings clear-host-settings">${settingsIntro()}<div class="settings-row"><label for="host-seconds">Time limit per question</label><select id="host-seconds" data-setting="timerSeconds">${LIVE_QUIZ_TIMERS.map(n=>`<option value="${n}" ${n===Number(r.timerSeconds??15)?'selected':''}>${n?n+' seconds':'No time limit'}</option>`).join('')}</select></div><div class="settings-row"><label for="host-count">Number of questions</label><input id="host-count" type="number" data-setting="questionCount" min="1" max="30" step="1" value="${total}" inputmode="numeric" aria-describedby="question-help"></div><p class="footnote" id="question-help">Choose 1–30 questions. The bank includes 30 matched question topics per game, with 3 difficulty versions of each.</p></div><div class="code-card"><div class="tiny">ROOM CODE</div><div class="room-code">${safe(state.roomCode)}</div><div class="qr-type-label">${state.roomQrMode==='permanent'?'🎯 Permanent Solo QR — Solo only':'⚡ Direct room QR — Join this live game'}</div><div id="qr" class="qr-wrap"><span class="footnote">Generating QR…</span></div><div class="qr-toggle button-row"><button class="btn btn-sm ${state.roomQrMode==='permanent'?'btn-primary':'btn-ghost'}" data-act="qr-view" data-qr="permanent">Solo QR</button><button class="btn btn-sm ${state.roomQrMode==='direct'?'btn-primary':'btn-ghost'}" data-act="qr-view" data-qr="direct">Direct room QR</button></div><p class="footnote">${state.roomQrMode==='permanent'?'This QR is for independent practice only. It does not join your hosted room.':'This QR joins room '+safe(state.roomCode)+' directly.'}</p><p class="join-url">${safe(joinUrl(state.roomCode))}</p><div class="button-row" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-act="copy-link">Copy join link</button><button class="btn btn-ghost btn-sm" data-act="copy-code">Copy room code</button></div></div><p class="footnote">Players join with their phone and pick their own level.</p></div><div><h3 class="compact-title">Players joined · ${players.length}</h3><div class="roster">${players.length?players.map(p=>`<div class="roster-item">${safe(p.name)} <small>${safe(LEVELS[p.level]||'Beginner')} ✓</small></div>`).join(''):'<p class="footnote">Waiting for players…</p>'}</div><button class="btn btn-primary btn-wide" style="margin-top:22px" data-act="host-start" ${players.length===0||state.hostConfigBusy?'disabled':''}>Start mixed-level challenge →</button><p class="footnote">${safe(totalHtml(r))}. ⏸ Host-paced: time can reach zero or everyone can answer, but only you reveal answers and move to the next round. No speed bonus.</p></div></div>`;
  } else if(r.status==='complete'){
    body=`<h3 class="compact-title">🏆 Final scoreboard</h3>${leaderboard(r)}<div class="button-row" style="margin-top:20px"><button class="btn btn-gold" data-act="export">Download scores (CSV)</button><button class="btn btn-ghost" data-act="host-rematch">New game, same players</button></div><p class="footnote">All points and jars are hypothetical. Different levels mean this is a learning-friendly leaderboard, not a standardized ability ranking.</p>`;
  } else if(!q){body='<div class="status error">The game question was not found. Please create a new room.</div>'}
@@ -1542,7 +1698,7 @@ function renderPlayer(){
  if(r.status==='lobby'){
   body=`<div class="finish"><div class="emoji">🎮</div><h2>You're in!</h2><p>Choose your level below. Everyone shares one room, ${total} questions, and one leaderboard.</p><div class="statbadge" style="display:inline-block">Room ${safe(state.roomCode)} · ${safe(p.name)}</div><h3 class="compact-title" style="margin-top:24px">My level: ${safe(LEVELS[p.level]||'Beginner')}</h3>${levelPicker(p.level||'beginner','player-level')}<p class="footnote">You can change your level while the room is in the lobby. Host settings: ${safe(totalHtml(r))}.</p><h3 class="compact-title" style="margin-top:20px">Players joined: ${playersOf(r).length}</h3><div class="roster" style="max-width:420px;margin:12px auto">${playersOf(r).map(x=>`<div class="roster-item">${safe(x.name)} <small>${safe(LEVELS[x.level]||'Beginner')}</small></div>`).join('')}</div>`;
  }else if(r.status==='complete'){
-  body=`<div class="finish"><div class="emoji">🏆</div><h2>Mission complete!</h2><p>You made ${total} money decisions at the ${safe(LEVELS[p.level]||'Beginner')} level. Choose one money habit to apply.</p><div class="medals"><div class="medal"><b>${Number(p.score||0).toLocaleString()}</b><span>Practice points</span></div><div class="medal"><b>${money(p.vault)}</b><span>Potential dollars protected</span></div></div><h3 class="compact-title">Final leaderboard</h3>${leaderboard(r)}<button class="btn btn-gold" data-act="home" style="margin-top:20px">Explore other games</button><p class="footnote">Different levels test the same concepts at different difficulty levels, so scores are for motivation rather than formal assessment.</p></div>`;
+  body=`<div class="finish"><div class="emoji">🏆</div><h2>Mission complete!</h2><p>You made ${total} money decisions at the ${safe(LEVELS[p.level]||'Beginner')} level. Choose one money habit to apply.</p><div class="medals"><div class="medal"><b>${Number(p.score||0).toLocaleString()}</b><span>Practice points</span></div><div class="medal"><b>${money(p.vault)}</b><span>Potential dollars protected</span></div></div> ${quizReport(r.game,(r.questionIds||[]).flatMap((id,i)=>{const a=r.answers?.['r'+i]?.[fb.uid];if(!Number.isInteger(a?.choice))return [];return [{id,level:p.level||'beginner',correct:a.choice===getQuestion(r.game,id,p.level||'beginner').correct}]}),total)}<h3 class="compact-title">Final leaderboard</h3>${leaderboard(r)}<button class="btn btn-gold" data-act="home" style="margin-top:20px">Explore other games</button><p class="footnote">Different levels test the same concepts at different difficulty levels, so scores are for motivation rather than formal assessment.</p></div>`;
  }else if(!q){body='<div class="status error">The current question could not be loaded.</div>'}
  else{
   const reveal=r.status==='reveal';body=`<div class="round-head">${progress(r.questionIndex,total)}<div class="scorebar">${timerHtml(r)}<span class="statbadge">⭐ ${p.score||0} pts</span><span class="statbadge gold">💰 ${money(p.vault)}</span></div></div>${readButton('finances')}<div class="question-label" style="margin-top:12px">ROUND ${r.questionIndex+1} / ${total} · ${safe(LEVELS[p.level]||'Beginner').toUpperCase()}</div><h3 class="question-text">${safe(q.q)}</h3>${readButton()}${!reveal&&!answered&&secondsRemaining(r)>0?mathHelp(r.game,qid,p.level||"beginner",`live:${state.roomCode}:${r.roundKey}:${qid}`):""}${selectedChoice(q,selected,reveal,answered||secondsRemaining(r)<=0)}${reveal?(answered?feedback(q,mine.choice):`<div class="feedback"><b>Round takeaway</b><p>${safe(q.why)}</p><p>${safe(q.tip||'')}</p></div>`):''}${reveal?'<div class="status success">👩‍🏫 Your host is reviewing this answer. Stay here until the host chooses Next question.</div>':answered?`<div class="status success" role="status">${mine.choice===q.correct?'🎉 ✅ Correct! Great work!':'😅 🧠 Good effort! Your host will explain the answer.'}<div class="footnote" style="margin-top:6px">🔒 Answer locked in. Wait for your host to reveal the results.</div></div>`:secondsRemaining(r)<=0?'<div class="status">⌛ Time is up! Wait for your host to reveal and explain the answer.</div>':`<button class="btn btn-primary btn-wide" data-act="player-answer" ${selected===null||state.submitBusy?'disabled':''}>Submit answer →</button>`}`;
@@ -1604,14 +1760,14 @@ async function initFirebase(){if(!cloudConfigured){render();return}try{
 async function createRoom(game,playMode='challenge'){
  if(state.unsub)leaveRoom();if(!fb.ready){toast('Firebase connection is needed for live rooms.');return}
  const code=uniqueCode();const guided=playMode==='guided';try{
-  await fb.sdk.set(fb.sdk.ref(fb.db,'rooms/'+code),{hostId:fb.uid,game,status:'lobby',questionIndex:0,roundKey:'r0',playMode:guided?'guided':'challenge',creditCalendar:guided&&game==='credit'?1:0,timerSeconds:guided?30:DEFAULT_TIMER_SECONDS,questionCount:DEFAULT_QUESTION_COUNT,questionIds:guided?liveGuidedIds(game,DEFAULT_QUESTION_COUNT):pickedQuestions(game,DEFAULT_QUESTION_COUNT),createdAt:fb.sdk.serverTimestamp()});
+  await fb.sdk.set(fb.sdk.ref(fb.db,'rooms/'+code),{hostId:fb.uid,game,status:'lobby',questionIndex:0,roundKey:'r0',playMode:guided?'guided':'challenge',creditCalendar:guided&&game==='credit'?1:0,progressReport:1,timerSeconds:guided?30:DEFAULT_TIMER_SECONDS,questionCount:DEFAULT_QUESTION_COUNT,questionIds:guided?liveGuidedIds(game,DEFAULT_QUESTION_COUNT):pickedQuestions(game,DEFAULT_QUESTION_COUNT),createdAt:fb.sdk.serverTimestamp()});
   setRoute('?host='+code);state.mode='host';state.game=game;updateRoomState(code);scrollTop();
  }catch(e){toast('Unable to create room: '+e.message)}
 }
 async function hostConfig(field,value){
  const r=state.room;if(!fb.ready||!r||r.hostId!==fb.uid||r.status!=='lobby'||state.hostConfigBusy)return;
  let v=Number(value);
- if(field==='timerSeconds'&&!(isGuidedRoom(r)?LIVE_GUIDED_TIMERS:[10,15,20,30]).includes(v))return toast('Choose a valid time.');
+ if(field==='timerSeconds'&&!(isGuidedRoom(r)?LIVE_GUIDED_TIMERS:LIVE_QUIZ_TIMERS).includes(v))return toast('Choose a valid time.');
  if(field==='questionCount'&&(isGuidedRoom(r)?!GUIDED_COUNTS.includes(v):(!Number.isInteger(v)||v<1||v>MAX_QUESTION_COUNT)))return toast('Choose a valid decision count.');
  if(!['timerSeconds','questionCount'].includes(field))return;
  state.hostConfigBusy=true;
@@ -1680,8 +1836,8 @@ async function handleAction(event){const b=event.target.closest('[data-act]');if
  else if(action==='solo-level'){if(Object.hasOwn(LEVELS,b.dataset.level)){state.soloLevel=b.dataset.level;render()}}
  else if(action==='player-level'){await setPlayerLevel(b.dataset.level)}
  else if(action==='choose'){let i=Number(b.dataset.choice);if(state.mode==='solo'&&!state.solo.revealed)state.solo.selected=i;else if(state.mode==='player'&&state.room?.status==='playing'&&secondsRemaining(state.room)>0&&!state.room?.answers?.[state.room.roundKey]?.[fb.uid])state.localChoice=i;render()}
- else if(action==='submit-solo'){const s=state.solo;if(!s||s.selected===null||s.revealed)return;const q=getQuestion(state.game,s.ids[s.index],s.level);s.score+=soloPoints(q,s.selected);s.vault+=soloSave(q,s.selected);if(s.selected===q.correct)s.correct++;s.revealed=true;playAnswerSound(s.selected===q.correct);render()}
- else if(action==='next-solo'){if(state.mode!=='solo'||!state.solo?.revealed)return;state.solo.index++;state.solo.selected=null;state.solo.revealed=false;render();scrollTop()}
+ else if(action==='submit-solo'){const s=state.solo;if(!s||s.selected===null||s.revealed||soloExpired(s))return;const q=getQuestion(state.game,s.ids[s.index],s.level);s.score+=soloPoints(q,s.selected);s.vault+=soloSave(q,s.selected);if(s.selected===q.correct)s.correct++;s.history.push({id:s.ids[s.index],level:s.level,correct:s.selected===q.correct});s.revealed=true;playAnswerSound(s.selected===q.correct);render()}
+ else if(action==='next-solo'){if(state.mode!=='solo'||!state.solo?.revealed)return;const s=state.solo;if(soloExpired(s))return;if(s.adaptive){const levels=Object.keys(LEVELS);s.level=levels[nextAdaptive(levels.indexOf(s.level),s.history,'correct')]}state.solo.index++;state.solo.selected=null;state.solo.revealed=false;render();scrollTop()}
  else if(action==='host-setup'){if(!state.playerOnly&&Object.hasOwn(games,game)){state.game=game;state.mode='host-setup';render();scrollTop()}}
  else if(action==='create'){if(!state.playerOnly)await createRoom(game,b.dataset.playMode||'challenge')}
  else if(action==='live-guided-choice'){await liveGuidedAnswer(Number(b.dataset.choice))}
@@ -1703,7 +1859,11 @@ app.addEventListener('change',e=>{
  const el=e.target,field=el?.dataset?.setting;if(!field)return;
  if(field==='guided-count'){const n=Number(el.value);if(GUIDED_COUNTS.includes(n))state.guidedCount=n;return}
  if(field==='guided-minutes'){const n=Number(el.value);if(GUIDED_TIMES.includes(n))state.guidedMinutes=n;return}
- if(field==='solo-count'){const n=Number(el.value);if([5,10,15,20,30].includes(n))state.soloCount=n;return}
+ if(field==='guided-profile'){if(Object.hasOwn(GUIDED_PROFILES,el.value))state.guidedProfile=el.value;return}
+ if(field==='guided-adaptive'){state.guidedAdaptive=el.checked;return}
+ if(field==='solo-adaptive'){state.soloAdaptive=el.checked;return}
+ if(field==='solo-minutes'){const n=Number(el.value);if(GUIDED_TIMES.includes(n))state.soloMinutes=n;return}
+ if(field==='solo-count'){const n=Number(el.value);if(SOLO_COUNTS.includes(n))state.soloCount=n;return}
  if(field==='timerSeconds'||field==='questionCount')void hostConfig(field,el.value);
 });
 const soundTest=document.getElementById('sound-test');if(soundTest)soundTest.addEventListener('click',()=>{unlockAudio();playClassroomSound('right')});
@@ -1713,6 +1873,7 @@ installLanguageToggle();
 preloadFeedback();
 setInterval(tickLive,250);
 setInterval(tickGuided,250);
+setInterval(tickSolo,250);
 app.addEventListener('pointerdown',unlockAudio,{passive:true});
 app.addEventListener('submit',e=>{if(e.target.id==='join-form'){e.preventDefault();const f=new FormData(e.target);joinRoom(String(f.get('code')||''),String(f.get('nick')||''),String(f.get('level')||'beginner'))}});
 (function boot(){let qs=new URLSearchParams(location.search),game=qs.get('game'),room=qs.get('room')||qs.get('host'),assigned=qs.get('assigned');if(assigned&&Object.hasOwn(games,assigned)){state.assignedGame=assigned;state.playerOnly=true;state.game=assigned;state.mode='game';setRoute(assignmentQuery(assigned));render();return;}state.playerOnly=qs.get('play')==='solo'&&!room&&!qs.get('join');if(room&&/^[A-Z2-9]{6}$/i.test(room)){state.roomCode=room.toUpperCase();state.mode='join'}else if(qs.get('join')==='1'){state.mode='join'}else if(game&&games[game]){state.game=game;state.mode='game'}else if(state.playerOnly){state.mode='player-games'}render();initFirebase()})();

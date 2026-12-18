@@ -317,6 +317,28 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 #language-switch{font:inherit;font-size:13px;font-weight:750;color:#28533c;background:#fff;border:1px solid #c2d5c5;border-radius:10px;padding:8px 7px;min-height:36px;max-width:108px;flex:0 0 auto;cursor:pointer}
 #language-switch:focus-visible{outline:3px solid #c3a15b;outline-offset:3px}
 @media(max-width:650px){#language-switch{margin-left:auto;font-size:12px;padding:5px 6px;min-height:34px;max-width:92px}.topbar-inner{flex-wrap:wrap}.compact-gameplay .topbar-inner{flex-wrap:nowrap;min-height:44px}.compact-gameplay #language-switch{min-height:30px;padding:3px 4px}}
+
+/* Customizable play and compact end-of-journey reports. */
+.settings-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 10px;margin:12px 0 9px;color:#244b35}
+.settings-heading strong{font-size:15px;font-weight:850}.settings-heading small{font-size:12px;color:#526c5b}
+.guided-setup .profile-select{grid-column:1/-1}
+.adaptive-setting{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750;color:#31543f;margin:0 0 11px;cursor:pointer}
+.adaptive-setting input{margin:0;flex:0 0 auto;width:18px;height:18px;accent-color:#2f6b43}
+.settings-note{margin:0 0 10px}.clear-host-settings{margin:0 0 14px;padding:14px;background:#f4f9f1;border-color:#a9c9ae}
+.clear-host-settings .settings-heading{margin-top:0}
+.adaptive-cue{margin:3px 0 5px;padding:3px 7px;border-left:3px solid #dfb34b;background:#fffbea;color:#405840;font-size:12px;line-height:1.25}
+.personal-report{margin:12px 0;border:1px solid #d2e4d4;border-radius:14px;padding:14px;background:#f5faf4;text-align:left;color:#173b28}
+.personal-report h3{margin:0 0 10px;font-size:19px;color:#214f34}
+.report-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.report-metrics>div{display:flex;flex-direction:column;justify-content:space-between;gap:5px;background:white;border:1px solid #dbe7dc;padding:8px;border-radius:9px}
+.report-metrics span{font-size:11px;color:#486352;font-weight:700}.report-metrics b{font-size:clamp(16px,3.5vw,24px);font-weight:850;overflow-wrap:anywhere}
+.report-small{font-size:12px!important;line-height:1.35;margin:7px 0!important;color:#45624d}
+.report-habits{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+.report-habits>div,.report-action{padding:9px 10px;border-radius:8px;background:white;border:1px solid #dbe7dc}
+.report-habits strong,.report-action strong{font-size:12px}.personal-report p{margin:3px 0 0;font-size:14px;line-height:1.35}
+.report-action{border-left:4px solid #c79a34;background:#fffcf1}
+.quiz-report .report-metrics{grid-template-columns:1fr 1fr}
+@media(max-width:400px){.personal-report{padding:10px}.report-habits{gap:6px}.report-metrics>div{padding:6px}.report-small{font-size:11px!important}}
 </style>
 </head>
 <body>
@@ -329,7 +351,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
   <div id="toast" class="message-box" role="status" aria-live="polite"></div>
   <script src="qr-code.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="language-es.js?v=19"></script>
-  <script type="module" src="app.js?v=19"></script>
+  <script src="language-es.js?v=20"></script>
+  <script type="module" src="app.js?v=20"></script>
 </body>
 </html>
